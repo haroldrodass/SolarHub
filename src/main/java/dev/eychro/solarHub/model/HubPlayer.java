@@ -1,6 +1,10 @@
 package dev.eychro.solarHub.model;
 
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class HubPlayer {
 
@@ -20,7 +24,7 @@ public class HubPlayer {
     private volatile String activeHatId;
     private volatile String activePetId;
     private volatile String activeSuitId;
-    private volatile String customPetName;
+    private final Map<String, String> petNames = new ConcurrentHashMap<>();
 
     public HubPlayer(UUID uuid) {
         this.uuid = uuid;
@@ -102,11 +106,34 @@ public class HubPlayer {
         this.activeSuitId = activeSuitId;
     }
 
+    public String getPetName(String petId) {
+        if (petId == null || petId.isEmpty()) {
+            return null;
+        }
+        return petNames.get(petId.toLowerCase(Locale.ROOT));
+    }
+
+    public void setPetName(String petId, String name) {
+        if (petId == null || petId.isEmpty()) {
+            return;
+        }
+        String key = petId.toLowerCase(Locale.ROOT);
+        if (name == null || name.isEmpty()) {
+            petNames.remove(key);
+        } else {
+            petNames.put(key, name);
+        }
+    }
+
+    public Map<String, String> getPetNames() {
+        return Collections.unmodifiableMap(petNames);
+    }
+
     public String getCustomPetName() {
-        return customPetName;
+        return getPetName(activePetId);
     }
 
     public void setCustomPetName(String customPetName) {
-        this.customPetName = customPetName;
+        setPetName(activePetId, customPetName);
     }
 }

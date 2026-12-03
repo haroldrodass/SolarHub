@@ -77,7 +77,21 @@ public class YamlStorageService implements StorageService {
         hubPlayer.setActiveHatId(emptyToNull(config.getString("cosmetics.hat")));
         hubPlayer.setActivePetId(emptyToNull(config.getString("cosmetics.pet")));
         hubPlayer.setActiveSuitId(emptyToNull(config.getString("cosmetics.suit")));
-        hubPlayer.setCustomPetName(emptyToNull(config.getString("cosmetics.pet-name")));
+
+        org.bukkit.configuration.ConfigurationSection petNamesSec = config.getConfigurationSection("cosmetics.pet-names");
+        if (petNamesSec != null) {
+            for (String petId : petNamesSec.getKeys(false)) {
+                String savedName = emptyToNull(petNamesSec.getString(petId));
+                if (savedName != null) {
+                    hubPlayer.setPetName(petId, savedName);
+                }
+            }
+        }
+        // Compatibilidad con formato anterior (cosmetics.pet-name)
+        String legacyPetName = emptyToNull(config.getString("cosmetics.pet-name"));
+        if (legacyPetName != null && hubPlayer.getActivePetId() != null && hubPlayer.getPetName(hubPlayer.getActivePetId()) == null) {
+            hubPlayer.setPetName(hubPlayer.getActivePetId(), legacyPetName);
+        }
         return hubPlayer;
     }
 
@@ -111,7 +125,10 @@ public class YamlStorageService implements StorageService {
         config.set("cosmetics.hat", hubPlayer.getActiveHatId());
         config.set("cosmetics.pet", hubPlayer.getActivePetId());
         config.set("cosmetics.suit", hubPlayer.getActiveSuitId());
-        config.set("cosmetics.pet-name", hubPlayer.getCustomPetName());
+        config.set("cosmetics.pet-name", null);
+        for (java.util.Map.Entry<String, String> entry : hubPlayer.getPetNames().entrySet()) {
+            config.set("cosmetics.pet-names." + entry.getKey(), entry.getValue());
+        }
         return config;
     }
 

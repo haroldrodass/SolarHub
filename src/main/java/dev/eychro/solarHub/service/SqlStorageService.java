@@ -67,7 +67,7 @@ public class SqlStorageService implements StorageService {
                             hat_id VARCHAR(64),
                             pet_id VARCHAR(64),
                             suit_id VARCHAR(64),
-                            pet_name VARCHAR(64)
+                            pet_name TEXT
                         )
                         """);
             }
@@ -129,7 +129,7 @@ public class SqlStorageService implements StorageService {
                     hubPlayer.setActiveHatId(emptyToNull(rs.getString("hat_id")));
                     hubPlayer.setActivePetId(emptyToNull(rs.getString("pet_id")));
                     hubPlayer.setActiveSuitId(emptyToNull(rs.getString("suit_id")));
-                    hubPlayer.setCustomPetName(emptyToNull(rs.getString("pet_name")));
+                    decodePetNames(hubPlayer, emptyToNull(rs.getString("pet_name")));
                 }
             }
         } catch (SQLException e) {
@@ -185,7 +185,7 @@ public class SqlStorageService implements StorageService {
             ps.setString(7, hubPlayer.getActiveHatId());
             ps.setString(8, hubPlayer.getActivePetId());
             ps.setString(9, hubPlayer.getActiveSuitId());
-            ps.setString(10, hubPlayer.getCustomPetName());
+            ps.setString(10, encodePetNames(hubPlayer));
             ps.executeUpdate();
         } catch (SQLException e) {
             plugin.getLogger().log(Level.WARNING, "Error guardando jugador " + hubPlayer.getUuid() + " en SQL", e);
@@ -200,6 +200,36 @@ public class SqlStorageService implements StorageService {
     @Override
     public String loadString(UUID uuid, String key) {
         return null;
+    }
+
+    private String encodePetNames(HubPlayer hubPlayer) {
+        if (hubPlayer.getPetNames().isEmpty()) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (java.util.Map.Entry<String, String> entry : hubPlayer.getPetNames().entrySet()) {
+            if (!sb.isEmpty()) {
+                sb.append('\n');
+            }
+            sb.append(entry.getKey()).append('=').append(entry.getValue().replace('\n', ' '));
+        }
+        return sb.toString();
+    }
+
+    private void decodePetNames(HubPlayer hubPlayer, String raw) {
+        if (raw == null) {
+            return;
+        }
+        if (raw.contains("=")) {
+            for (String line : raw.split("\n")) {
+                int eq = line.indexOf('=');
+                if (eq > 0 && eq + 1 < line.length()) {
+                    hubPlayer.setPetName(line.substring(0, eq), line.substring(eq + 1));
+                }
+            }
+        } else if (hubPlayer.getActivePetId() != null) {
+            hubPlayer.setPetName(hubPlayer.getActivePetId(), raw);
+        }
     }
 
     private String emptyToNull(String value) {
