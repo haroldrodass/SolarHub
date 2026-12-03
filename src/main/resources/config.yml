@@ -1,0 +1,192 @@
+# ==========================================================
+#   SolarHub - Configuración Principal
+#
+#   https://github.com/haroldrodass/SolarHub
+# ==========================================================
+
+brand: "&#FCB75CS&#FDC377o&#FDCF92l&#FEDBAEa&#FEE7C9r&#FFF3E4H&#FFFFFFub"
+language: "es"
+
+# Almacenamiento de datos de jugadores (YAML, SQLITE o MYSQL)
+storage:
+  type: "YAML"
+  mysql:
+    host: "localhost"
+    port: 3306
+    database: "solarhub"
+    username: "root"
+    password: ""
+    use-ssl: false
+
+modules:
+  scoreboard: true
+  tablist: true
+  spawn: true
+  hotbar: true
+  visibility: true
+  double-jump: true
+  launchpad: true
+  hub-pearl: true
+  world-protection: true
+  chat: true
+  announcements: false
+  cosmetics: true
+  parkour: true
+  queue: true
+  npcs: true
+  holograms: true
+
+# Configuración al entrar al servidor
+join:
+  gamemode: "ADVENTURE" # SURVIVAL, CREATIVE, ADVENTURE, SPECTATOR (vacío para desactivar)
+  clear-inventory: true
+  heal: true
+  feed: true
+  teleport-to-spawn: true
+  title:
+    enabled: true
+    title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub"
+    subtitle: "&7¡Bienvenido &f%player% &7al servidor!"
+    fade-in: 10
+    stay: 50
+    fade-out: 15
+  sound:
+    enabled: true
+    name: "ENTITY_PLAYER_LEVELUP"
+    volume: 1.0
+    pitch: 1.2
+  actionbar:
+    enabled: true
+    message: "%brand% &8| &7¡Bienvenido &f%player%&7!"
+  motd:
+    enabled: false
+    lines:
+      - ""
+      - "&#FCB75C&m----------------------------------------"
+      - "  &fBienvenido a %brand%&f, &#FCB75C%player%&f!"
+      - "  &7Jugadores conectados: &#FCB75C%network_online%"
+      - "&#FCB75C&m----------------------------------------"
+      - ""
+  firework:
+    enabled: true
+    power: 1
+
+# Moderación y seguridad del Hub
+moderation:
+  maintenance-mode: false
+  command-blocker:
+    enabled: true
+    blocked-commands:
+      - "pl"
+      - "plugins"
+      - "ver"
+      - "version"
+      - "about"
+      - "?"
+      - "icanhasbukkit"
+      - "bukkit:pl"
+      - "bukkit:plugins"
+      - "bukkit:ver"
+      - "bukkit:version"
+      - "bukkit:about"
+      - "bukkit:?"
+
+# Configuración de Spawn
+spawn:
+  teleport-on-void: true
+  void-y-level: 0.0
+  location:
+    world: "world"
+    x: 0.5
+    y: 64.0
+    z: 0.5
+    yaw: 0.0
+    pitch: 0.0
+
+# Protección del mundo en el Hub
+world-protection:
+  disable-block-break: true
+  disable-block-place: true
+  disable-damage: true
+  disable-hunger: true
+  disable-item-drop: true
+  disable-item-pickup: true
+  disable-weather-change: true
+  lock-time: true
+  time-value: 6000
+
+# Doble salto en el Hub
+double-jump:
+  velocity-horizontal: 1.2
+  velocity-vertical: 0.85
+  cooldown-seconds: 1
+  sound: "ENTITY_BAT_TAKEOFF"
+
+# Placas de lanzamiento (Launchpads)
+launchpad:
+  block-type: "SLIME_BLOCK"
+  plate-type: "HEAVY_WEIGHTED_PRESSURE_PLATE"
+  velocity-horizontal: 2.0
+  velocity-vertical: 1.0
+  sound: "entity.firework_rocket.launch"
+
+# Perla viajera del Hub (te jala por el aire al lanzarla)
+hub-pearl:
+  cooldown-seconds: 3
+  velocity-multiplier: 1.35
+  sound: "entity.ender_pearl.throw"
+
+# Formato y control de chat en el Hub
+chat:
+  format: "%lp_prefix%&7%player% &8» &f%message%"
+  cooldown-seconds: 2
+
+# Anuncios automáticos en el Hub
+announcements:
+  interval-seconds: 120
+  messages:
+    - "%prefix%&7Únete a nuestro Discord: &#FCB75Cdiscord.gg/solarhub"
+    - "%prefix%&7Visita nuestra tienda: &#FCB75Ctienda.solarhub.net"
+
+# Cola de espera hacia modalidades
+queue:
+  interval-ticks: 40
+
+# Redes sociales (/discord, /website, /store)
+social:
+  discord:
+    url: "https://discord.gg/solarhub"
+    message: "%prefix%&7Únete a nuestra comunidad de Discord: &#FCB75C%url%"
+    hover: "&#FCB75C▶ Clic para abrir Discord"
+  website:
+    url: "https://solarhub.net"
+    message: "%prefix%&7Visita nuestro sitio web oficial: &#FCB75C%url%"
+    hover: "&#FCB75C▶ Clic para abrir la web"
+  store:
+    url: "https://tienda.solarhub.net"
+    message: "%prefix%&7Apoya al servidor en la tienda: &#FCB75C%url%"
+    hover: "&#FCB75C▶ Clic para abrir la tienda"
+
+permissions:
+  command-use: "solarhub.command.use"
+  command-reload: "solarhub.command.reload"
+  command-setspawn: "solarhub.command.setspawn"
+  command-spawn: "solarhub.command.spawn"
+  command-hub: "solarhub.command.hub"
+  command-social: "solarhub.command.social"
+  command-fly: "solarhub.command.fly"
+  command-fly-others: "solarhub.command.fly.others"
+  command-build: "solarhub.command.build"
+  command-build-others: "solarhub.command.build.others"
+  bypass-build: "solarhub.bypass.build"
+  bypass-chat: "solarhub.bypass.chat"
+  bypass-drop: "solarhub.bypass.drop"
+  bypass-pickup: "solarhub.bypass.pickup"
+  bypass-damage: "solarhub.bypass.damage"
+  visibility-staff: "solarhub.visibility.staff"
+  doublejump-use: "solarhub.doublejump.use"
+  launchpad-use: "solarhub.launchpad.use"
+  hubpearl-use: "solarhub.pearl.use"
+  join-silent: "solarhub.join.silent"
+  scoreboard-view: "solarhub.scoreboard.view"
+  tablist-view: "solarhub.tablist.view"

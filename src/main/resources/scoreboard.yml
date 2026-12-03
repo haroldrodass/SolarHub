@@ -1,0 +1,54 @@
+scoreboard:
+  enabled: true
+  disabled-worlds: []
+  title:
+    interval: 4 # ticks (20 ticks = 1 segundo)
+    frames:
+      - "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub"
+      - "&#FFFFFF&lS&#FCB75C&lo&#FDC377&ll&#FDCF92&la&#FEDBAE&lr&#FEE7C9&lH&#FFF3E4&lub"
+      - "&#FFF3E4&lS&#FFFFFF&lo&#FCB75C&ll&#FDC377&la&#FDCF92&lr&#FEDBAE&lH&#FEE7C9&lub"
+      - "&#FEE7C9&lS&#FFF3E4&lo&#FFFFFF&ll&#FCB75C&la&#FDC377&lr&#FDCF92&lH&#FEDBAE&lub"
+      - "&#FEDBAE&lS&#FEE7C9&lo&#FFF3E4&ll&#FFFFFF&la&#FCB75C&lr&#FDC377&lH&#FDCF92&lub"
+      - "&#FDCF92&lS&#FEDBAE&lo&#FEE7C9&ll&#FFF3E4&la&#FFFFFF&lr&#FCB75C&lH&#FDC377&lub"
+      - "&#FDC377&lS&#FDCF92&lo&#FEDBAE&ll&#FEE7C9&la&#FFF3E4&lr&#FFFFFF&lH&#FCB75C&lub"
+  lines:
+    interval: 20
+    # Cada línea puede ser un texto fijo o una lista de frames para animar esa línea
+    content:
+      - "&8&m------------------"
+      - "&#FCB75C&lInformación"
+      - " &7Jugador: &f%player%"
+      - " &7Ping: &#FCB75C%ping%ms"
+      - " &7Mundo: &f%world%"
+      - ""
+      - "&#FCB75C&lServidor"
+      - " &7Conectados: &f%online%&7/&f%max_players%"
+      - ""
+      - "&#FCB75CS&#FDC377o&#FDCF92l&#FEDBAEa&#FEE7C9r&#FFF3E4H&#FFFFFFub &8| &7play.solarhub.net"
+      - "&8&m------------------"
+
+tablist:
+  enabled: true
+  disabled-worlds: []
+  player-format:
+    enabled: true
+    format: "&7%player%"
+  header:
+    interval: 10
+    frames:
+      - - ""
+        - "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub"
+        - "&7¡Bienvenido, &f%player%&7!"
+        - ""
+      - - ""
+        - "&#FFFFFF&lS&#FCB75C&lo&#FDC377&ll&#FDCF92&la&#FEDBAE&lr&#FEE7C9&lH&#FFF3E4&lub"
+        - "&7¡Bienvenido, &f%player%&7!"
+        - ""
+  footer:
+    interval: 10
+    frames:
+      - - ""
+        - "&7Conectados: &#FCB75C%online%&7/&f%max_players% &8| &7Ping: &#FCB75C%ping%ms"
+        - "&#FCB75CS&#FDC377o&#FDCF92l&#FEDBAEa&#FEE7C9r&#FFF3E4H&#FFFFFFub &8- &7play.solarhub.net"
+        - ""
+

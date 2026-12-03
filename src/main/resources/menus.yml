@@ -1,0 +1,50 @@
+# ==========================================================
+#   SolarHub - Configuración de Menús
+# ==========================================================
+
+server-selector:
+  title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub &8| &7Modalidades"
+  size: 27
+  filler:
+    enabled: true
+    material: "GRAY_STAINED_GLASS_PANE"
+    name: " "
+  items:
+    survival:
+      slot: 11
+      material: "GRASS_BLOCK"
+      name: "&#FCB75C&lSurvival"
+      lore:
+        - "&7Explora, construye y sobrevive"
+        - "&7junto a la comunidad."
+        - ""
+        - "&#FCB75C▶ Clic para conectar"
+      server: "survival"
+    skyblock:
+      slot: 15
+      material: "OAK_SAPLING"
+      name: "&#FCB75C&lSkyBlock"
+      lore:
+        - "&7Crea tu isla y llega a lo"
+        - "&7más alto del ranking."
+        - ""
+        - "&#FCB75C▶ Clic para conectar"
+      server: "skyblock"
+
+lobby-selector:
+  title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub &8| &7Lobbies"
+  size: 27
+  filler:
+    enabled: true
+    material: "GRAY_STAINED_GLASS_PANE"
+    name: " "
+  items:
+    lobby-1:
+      slot: 13
+      material: "BEACON"
+      name: "&#FCB75C&lLobby #1"
+      lore:
+        - "&7Estado: &aEn línea"
+        - ""
+        - "&#FCB75C▶ Clic para conectar"
+      server: "lobby-1"

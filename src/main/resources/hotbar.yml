@@ -1,0 +1,74 @@
+# ==========================================================
+#   SolarHub - Configuración de Hotbar
+# ==========================================================
+
+items:
+  visibility-toggle:
+    enabled: true
+    slot: 0
+    material: "LIME_DYE"
+    name: "&aJugadores: &fVisibles &7(Clic Derecho)"
+    lore:
+      - "&7Alterna la visibilidad de"
+      - "&7otros jugadores en el Hub."
+    action: "VISIBILITY_TOGGLE"
+    states:
+      ALL:
+        material: "LIME_DYE"
+        name: "&aJugadores: &fVisibles &7(Clic Derecho)"
+      STAFF:
+        material: "YELLOW_DYE"
+        name: "&eJugadores: &fSolo Staff &7(Clic Derecho)"
+      NONE:
+        material: "GRAY_DYE"
+        name: "&cJugadores: &fOcultos &7(Clic Derecho)"
+
+  hub-pearl:
+    enabled: true
+    slot: 2
+    material: "ENDER_PEARL"
+    name: "&#FCB75C&lPerla Viajera &7(Clic Derecho)"
+    lore:
+      - "&7Lánzala para recorrer el Hub"
+      - "&7volando por los aires."
+    action: "HUB_PEARL"
+
+  profile:
+    enabled: true
+    slot: 6
+    material: "PLAYER_HEAD"
+    name: "&#FCB75C&lMi Perfil &7(Clic Derecho)"
+    lore:
+      - "&7Cambia tu idioma, vuelo,"
+      - "&7doble salto y cosméticos."
+    action: "MENU:profile"
+
+  server-selector:
+    enabled: true
+    slot: 4
+    material: "COMPASS"
+    name: "&#FCB75C&lS&#FDC377&le&#FDCF92&ll&#FEDBAE&le&#FEE7C9&lc&#FFF3E4&lt&#FFFFFF&lo&#FFF3E4&lr &7(Clic Derecho)"
+    lore:
+      - "&7Abre el menú para elegir"
+      - "&7una modalidad de juego."
+    action: "MENU:server-selector"
+
+  cosmetics:
+    enabled: false
+    slot: 6
+    material: "BLAZE_POWDER"
+    name: "&#FCB75C&lCosméticos &7(Clic Derecho)"
+    lore:
+      - "&7Equipa partículas y"
+      - "&7sombreros exclusivos."
+    action: "MENU:cosmetics"
+
+  lobby-selector:
+    enabled: true
+    slot: 8
+    material: "NETHER_STAR"
+    name: "&#FCB75C&lLobbies &7(Clic Derecho)"
+    lore:
+      - "&7Cambia entre los lobbies"
+      - "&7disponibles de &#FCB75CS&#FDC377o&#FDCF92l&#FEDBAEa&#FEE7C9r&#FFF3E4H&#FFFFFFub&7."
+    action: "MENU:lobby-selector"

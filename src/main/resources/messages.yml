@@ -1,0 +1,312 @@
+prefix: "&#FCB75CS&#FDC377o&#FDCF92l&#FEDBAEa&#FEE7C9r&#FFF3E4H&#FFFFFFub &8» &7"
+
+join-message: "%prefix%&a¡Bienvenido &f%player% &aal servidor!"
+quit-message: ""
+
+no-permission: "%prefix%&cNo tienes permisos para usar este comando."
+player-only: "%prefix%&cEste comando solo puede ser usado por un jugador."
+player-not-found: "%prefix%&cEl jugador especificado no está conectado."
+reload: "%prefix%&aConfiguración de %brand% &arecargada correctamente."
+reload-error: "%prefix%&cOcurrió un error al recargar la configuración. Revisa la consola."
+usage: "%prefix%&7Usa &f/solarhub reload &7para recargar la configuración."
+
+spawn-set: "%prefix%&aEl spawn de %brand% &aha sido establecido en tu ubicación."
+spawn-not-set: "%prefix%&cEl spawn aún no ha sido establecido."
+spawn-teleported: "%prefix%&aHas sido teletransportado al spawn."
+
+build-enabled: "%prefix%&aModo construcción activado."
+build-disabled: "%prefix%&cModo construcción desactivado."
+build-enabled-other: "%prefix%&aModo construcción activado para &f%target%&a."
+build-disabled-other: "%prefix%&cModo construcción desactivado para &f%target%&c."
+
+fly-enabled: "%prefix%&aVuelo activado."
+fly-disabled: "%prefix%&cVuelo desactivado."
+fly-enabled-other: "%prefix%&aVuelo activado para &f%target%&a."
+fly-disabled-other: "%prefix%&cVuelo desactivado para &f%target%&c."
+
+visibility-all: "%prefix%&aAhora ves a todos los jugadores."
+visibility-staff: "%prefix%&eAhora solo ves al Staff."
+visibility-none: "%prefix%&cHas ocultado a todos los jugadores."
+
+server-connecting: "%prefix%&7Conectando a &#FCB75C%server%&7..."
+menu-not-found: "%prefix%&cNo se encontró el menú solicitado."
+chat-cooldown: "%prefix%&cEspera &f%time%s &cantes de volver a escribir."
+pearl-cooldown: "%prefix%&cEspera &f%time%s &cpara volver a usar la perla."
+language-changed: "%prefix%&aIdioma cambiado a &#FCB75C%lang%&a."
+
+queue-joined: "%prefix%&aEntraste a la cola de &#FCB75C%server% &7(Posición: &f#%pos%&7)."
+queue-already: "%prefix%&eYa estás en la cola de &#FCB75C%server%&e."
+queue-left: "%prefix%&cHas salido de la cola."
+queue-not-in: "%prefix%&7No estás en ninguna cola."
+
+parkour-started: "%prefix%&a¡Parkour iniciado! &7Buena suerte."
+parkour-checkpoint: "%prefix%&a¡Checkpoint guardado!"
+parkour-finished: "%prefix%&a¡Completaste el parkour en &#FCB75C%time%s&a!"
+parkour-reset: "%prefix%&cParkour reiniciado."
+parkour-start-set: "%prefix%&aInicio de parkour establecido."
+parkour-checkpoint-added: "%prefix%&aCheckpoint de parkour añadido."
+parkour-end-set: "%prefix%&aMeta de parkour establecida."
+parkour-usage: "%prefix%&7Uso: &f/solarhub parkour <setstart|setcheckpoint|setend|reset>"
+
+npc-spawned: "%prefix%&aNPC &#FCB75C%id% &acreado correctamente."
+npc-removed: "%prefix%&cNPC &#FCB75C%id% &celiminado."
+npc-not-found: "%prefix%&cNo se encontró ningún NPC con ID &#FCB75C%id%&c."
+npc-usage: "%prefix%&7Uso: &f/solarhub npc <spawn <id> <acción> [nombre] | remove <id>>"
+npc-requires-plugin: "%prefix%&ePara usar los NPCs necesitas instalar &fFancyNpcs &7(dependencia recomendada)."
+
+hologram-created: "%prefix%&aHolograma &#FCB75C%id% &acreado correctamente."
+hologram-removed: "%prefix%&cHolograma &#FCB75C%id% &celiminado."
+hologram-not-found: "%prefix%&cNo se encontró ningún holograma con ID &#FCB75C%id%&c."
+hologram-usage: "%prefix%&7Uso: &f/solarhub hologram <create <id> <linea1|linea2> | remove <id>>"
+hologram-requires-plugin: "%prefix%&ePara usar los hologramas necesitas instalar &fDecentHolograms &7(dependencia recomendada)."
+
+cosmetic-no-permission: "%prefix%&cNo tienes permiso para usar este cosmético."
+cosmetic-particle-set: "%prefix%&aPartícula activada: %cosmetic%&a."
+cosmetic-particle-cleared: "%prefix%&cHas desactivado tu partícula."
+cosmetic-hat-set: "%prefix%&aSombrero equipado: %cosmetic%&a."
+cosmetic-hat-cleared: "%prefix%&cTe has quitado el sombrero."
+cosmetic-pet-set: "%prefix%&aMascota invocada: %cosmetic%&a."
+cosmetic-pet-cleared: "%prefix%&cHas guardado tu mascota."
+cosmetic-suit-set: "%prefix%&aTraje equipado: %cosmetic%&a."
+cosmetic-suit-cleared: "%prefix%&cTe has quitado el traje."
+
+pet-not-active: "%prefix%&cNo tienes ninguna mascota activa."
+pet-renamed: "%prefix%&aMascota renombrada a %name%&a."
+pet-usage: "%prefix%&7Uso: &f/pet <name <nombre> | ride>"
+
+queue-actionbar: "&7Cola de &#FCB75C%server% &8| &7Posición: &f#%pos%&7/&f%total%"
+join-actionbar: "%brand% &8| &7¡Bienvenido &f%player%&7!"
+
+parkour-new-record: "%prefix%&6&l¡NUEVO RÉCORD! &aCompletaste el parkour en &#FCB75C%time%s&a!"
+parkour-top-header: "%prefix%&#FCB75C&lTop 10 Parkour:"
+parkour-top-empty: "&7Aún no hay récords registrados."
+parkour-top-entry: "&#FCB75C#%rank% &f%player% &8- &a%time%s"
+
+chat-muted: "%prefix%&cEl chat del Hub está silenciado actualmente."
+chat-mute-enabled: "%prefix%&cEl chat del Hub ha sido silenciado."
+chat-mute-disabled: "%prefix%&aEl chat del Hub ha sido reactivado."
+chat-cleared: "%prefix%&7El chat ha sido limpiado por &#FCB75C%player%&7."
+maintenance-enabled: "%prefix%&cModo mantenimiento activado."
+maintenance-disabled: "%prefix%&aModo mantenimiento desactivado."
+maintenance-kick: "%prefix%&cEl servidor está en modo mantenimiento. Vuelve más tarde."
+command-blocked: "%prefix%&cNo tienes permisos para usar ese comando."
+
+gadget-speed-on: "%prefix%&aVelocidad activada."
+gadget-speed-off: "%prefix%&cVelocidad desactivada."
+gadget-elytra-on: "%prefix%&a¡Elytra equipada! Impulsado al aire."
+gadget-elytra-off: "%prefix%&cElytra guardada."
+
+social:
+  discord:
+    message: "%prefix%&7Únete a nuestra comunidad de Discord: &#FCB75C%url%"
+    hover: "&#FCB75C▶ Clic para abrir Discord"
+  website:
+    message: "%prefix%&7Visita nuestro sitio web oficial: &#FCB75C%url%"
+    hover: "&#FCB75C▶ Clic para abrir la web"
+  store:
+    message: "%prefix%&7Apoya al servidor en la tienda: &#FCB75C%url%"
+    hover: "&#FCB75C▶ Clic para abrir la tienda"
+
+menus:
+  settings:
+    title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub &8| &7Perfil"
+    profile:
+      name: "&#FCB75C&l%player%"
+      lore:
+        - "&7Idioma: &#FCB75C%lang%"
+        - ""
+        - "&7Personaliza tu experiencia"
+        - "&7en el Hub desde aquí."
+    visibility:
+      name: "&#FCB75C&lVisibilidad de Jugadores"
+      all: "&aTodos"
+      staff: "&eSolo Staff"
+      none: "&cNadie"
+      lore:
+        - "&7Estado actual: %state%"
+        - ""
+        - "&#FCB75C▶ Clic para cambiar"
+    fly:
+      name: "&#FCB75C&lModo Vuelo"
+      enabled: "&aActivado"
+      disabled: "&cDesactivado"
+      lore:
+        - "&7Estado actual: %state%"
+        - ""
+        - "&#FCB75C▶ Clic para alternar"
+    double-jump:
+      name: "&#FCB75C&lDoble Salto"
+      enabled: "&aActivado"
+      disabled: "&cDesactivado"
+      lore:
+        - "&7Estado actual: %state%"
+        - ""
+        - "&#FCB75C▶ Clic para alternar"
+    cosmetics:
+      name: "&#FCB75C&lCosméticos"
+      lore:
+        - "&7Gestiona tus partículas"
+        - "&7y sombreros en el Hub."
+        - ""
+        - "&#FCB75C▶ Clic para abrir"
+    language:
+      name: "&#FCB75C&lIdioma"
+      lore:
+        - "&7Idioma actual: &f%lang%"
+        - ""
+        - "&#FCB75C▶ Clic para cambiar"
+  cosmetics:
+    title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub &8| &7Cosméticos"
+    close: "&cCerrar"
+    particles:
+      name: "&#FCB75C&lPartículas"
+      lore:
+        - "&7Efectos visuales alrededor"
+        - "&7de tu personaje."
+        - ""
+        - "&#FCB75C▶ Clic para abrir"
+    pets:
+      name: "&#FCB75C&lMascotas"
+      lore:
+        - "&7Compañeros exclusivos que te"
+        - "&7siguen por todo el Hub."
+        - ""
+        - "&#FCB75C▶ Clic para abrir"
+    hats:
+      name: "&#FCB75C&lSombreros"
+      lore:
+        - "&7Personaliza tu apariencia"
+        - "&7con sombreros exclusivos."
+        - ""
+        - "&#FCB75C▶ Clic para abrir"
+    suits:
+      name: "&#FCB75C&lTrajes"
+      lore:
+        - "&7Armaduras de colores exclusivos"
+        - "&7para destacar en el Hub."
+        - ""
+        - "&#FCB75C▶ Clic para abrir"
+  back: "&7Volver"
+  particles:
+    title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub &8| &7Partículas"
+    clear: "&cQuitar Partícula"
+    locked-lore:
+      - ""
+      - "&cNo tienes permiso."
+    active-lore:
+      - ""
+      - "&aActualmente activa"
+    select-lore:
+      - ""
+      - "&#FCB75C▶ Clic para activar"
+    items:
+      flame: "&#FCB75C&lFuego"
+      heart: "&c&lCorazones"
+      note: "&d&lNotas Musicales"
+      portal: "&5&lPortal"
+      end_rod: "&f&lEstrellas"
+      happy_villager: "&a&lEsmeralda"
+      cloud: "&f&lNubes"
+      soul_flame: "&b&lFuego de Almas"
+      cherry: "&d&lPétalos de Cerezo"
+  hats:
+    title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub &8| &7Sombreros"
+    clear: "&cQuitar Sombrero"
+    locked-lore:
+      - ""
+      - "&cNo tienes permiso."
+    active-lore:
+      - ""
+      - "&aActualmente equipado"
+    select-lore:
+      - ""
+      - "&#FCB75C▶ Clic para equipar"
+    items:
+      astronaut: "&b&lCasco Espacial"
+      tnt: "&c&lTNT"
+      melon: "&a&lSandía"
+      pumpkin: "&6&lCalabaza"
+      glowstone: "&e&lPiedra Luminosa"
+      sea_lantern: "&b&lLinterna del Mar"
+      beacon: "&#FCB75C&lFaro Solar"
+      slime: "&a&lBloque de Slime"
+      diamond: "&b&lBloque de Diamante"
+  pets:
+    title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub &8| &7Mascotas"
+    clear: "&cQuitar Mascota"
+    locked-lore:
+      - ""
+      - "&cNo tienes permiso."
+    active-lore:
+      - ""
+      - "&aActualmente activa"
+    select-lore:
+      - ""
+      - "&#FCB75C▶ Clic para invocar"
+    items:
+      wolf: "&f&lLobo"
+      cat: "&e&lGato"
+      fox: "&6&lZorro"
+      allay: "&b&lAllay"
+      parrot: "&a&lLoro"
+      bee: "&e&lAbeja"
+      axolotl: "&d&lAjolote"
+      panda: "&f&lPanda"
+      sniffer: "&c&lSniffer"
+  suits:
+    title: "&#FCB75C&lS&#FDC377&lo&#FDCF92&ll&#FEDBAE&la&#FEE7C9&lr&#FFF3E4&lH&#FFFFFF&lub &8| &7Trajes"
+    clear: "&cQuitar Traje"
+    locked-lore:
+      - ""
+      - "&cNo tienes permiso."
+    active-lore:
+      - ""
+      - "&aActualmente equipado"
+    select-lore:
+      - ""
+      - "&#FCB75C▶ Clic para equipar"
+    items:
+      solar: "&#FCB75C&lTraje Solar"
+      crimson: "&c&lTraje Carmesí"
+      ocean: "&b&lTraje Oceánico"
+      emerald: "&a&lTraje Esmeralda"
+      galaxy: "&5&lTraje Galaxia"
+      ghost: "&f&lTraje Fantasma"
+
+hotbar:
+  visibility-toggle:
+    lore:
+      - "&7Alterna la visibilidad de"
+      - "&7otros jugadores en el Hub."
+    states:
+      all:
+        name: "&aJugadores: &fVisibles &7(Clic Derecho)"
+      staff:
+        name: "&eJugadores: &fSolo Staff &7(Clic Derecho)"
+      none:
+        name: "&cJugadores: &fOcultos &7(Clic Derecho)"
+  hub-pearl:
+    name: "&#FCB75C&lPerla Viajera &7(Clic Derecho)"
+    lore:
+      - "&7Lánzala para recorrer el Hub"
+      - "&7volando por los aires."
+  profile:
+    name: "&#FCB75C&lMi Perfil &7(Clic Derecho)"
+    lore:
+      - "&7Cambia tu idioma, vuelo,"
+      - "&7doble salto y cosméticos."
+  server-selector:
+    name: "&#FCB75C&lS&#FDC377&le&#FDCF92&ll&#FEDBAE&le&#FEE7C9&lc&#FFF3E4&lt&#FFFFFF&lo&#FFF3E4&lr &7(Clic Derecho)"
+    lore:
+      - "&7Abre el menú para elegir"
+      - "&7una modalidad de juego."
+  cosmetics:
+    name: "&#FCB75C&lCosméticos &7(Clic Derecho)"
+    lore:
+      - "&7Equipa partículas, mascotas"
+      - "&7y sombreros exclusivos."
+  lobby-selector:
+    name: "&#FCB75C&lLobbies &7(Clic Derecho)"
+    lore:
+      - "&7Cambia entre los lobbies"
+      - "&7disponibles de %brand%&7."
