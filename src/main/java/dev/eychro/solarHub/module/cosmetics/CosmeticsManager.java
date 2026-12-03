@@ -352,8 +352,9 @@ public class CosmeticsManager implements Module {
         if (petId != null && hasPetPermission(player, petId)) {
             PetOption opt = findPetById(petId);
             if (opt != null) {
-                String displayName = hubPlayer.getCustomPetName() != null
-                        ? hubPlayer.getCustomPetName()
+                String customName = hubPlayer.getPetName(opt.id());
+                String displayName = customName != null
+                        ? customName
                         : messages.getRaw(player, "menus.pets.items." + opt.id(), opt.defaultName());
                 setPet(player, opt, displayName);
             }

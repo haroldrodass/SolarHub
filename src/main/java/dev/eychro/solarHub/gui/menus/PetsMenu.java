@@ -41,7 +41,9 @@ public class PetsMenu extends Menu {
         for (CosmeticsManager.PetOption opt : CosmeticsManager.PET_OPTIONS) {
             boolean unlocked = CosmeticsManager.hasPetPermission(player, opt.id());
             boolean active = opt.id().equals(current);
-            String displayName = messages.getRaw(player, "menus.pets.items." + opt.id(), opt.defaultName());
+            String defaultName = messages.getRaw(player, "menus.pets.items." + opt.id(), opt.defaultName());
+            String customName = hubPlayer.getPetName(opt.id());
+            String petDisplayName = customName != null ? customName : defaultName;
 
             List<String> lore;
             if (!unlocked) {
@@ -53,7 +55,7 @@ public class PetsMenu extends Menu {
             }
 
             setItem(opt.slot(), new ItemBuilder(opt.icon())
-                    .name(player, displayName)
+                    .name(player, petDisplayName)
                     .lore(player, lore)
                     .glow(active)
                     .hideFlags()
@@ -63,13 +65,13 @@ public class PetsMenu extends Menu {
                     player.sendMessage(messages.get(player, "cosmetic-no-permission", "%prefix%&cNo tienes permiso para usar este cosmético."));
                     return;
                 }
-                cosmetics.setPet(player, opt, displayName);
+                cosmetics.setPet(player, opt, petDisplayName);
                 hubPlayer.setActivePetId(opt.id());
                 hubManager.getPlayerDataService().save(hubPlayer);
                 SoundUtil.play(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.3f);
                 String raw = messages.getRaw(player, "cosmetic-pet-set", "%prefix%&aMascota invocada: %cosmetic%&a.")
                         .replace("%prefix%", messages.getPrefix(player))
-                        .replace("%cosmetic%", displayName);
+                        .replace("%cosmetic%", petDisplayName);
                 player.sendMessage(TextUtil.format(player, raw));
                 refresh();
             });

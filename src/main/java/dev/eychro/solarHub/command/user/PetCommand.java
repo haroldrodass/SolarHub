@@ -63,12 +63,13 @@ public class PetCommand implements CommandExecutor, TabCompleter {
             if (newName.length() > 32) {
                 newName = newName.substring(0, 32);
             }
-            if (!hubManager.getCosmeticsManager().renamePet(player, newName)) {
+            String activePetId = hubManager.getCosmeticsManager().getPetId(player);
+            if (activePetId == null || !hubManager.getCosmeticsManager().renamePet(player, newName)) {
                 player.sendMessage(messages.get(player, "pet-not-active", "%prefix%&cNo tienes ninguna mascota activa."));
                 return true;
             }
             HubPlayer hubPlayer = hubManager.getPlayerDataService().getOrCreate(player);
-            hubPlayer.setCustomPetName(newName);
+            hubPlayer.setPetName(activePetId, newName);
             hubManager.getPlayerDataService().save(hubPlayer);
             String raw = messages.getRaw(player, "pet-renamed", "%prefix%&aMascota renombrada a %name%&a.")
                     .replace("%prefix%", messages.getPrefix(player))
