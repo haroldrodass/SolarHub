@@ -1,0 +1,209 @@
+name: SolarHub
+version: '${version}'
+
+main: dev.eychro.solarHub.SolarHub
+api-version: '26.3'
+load: POSTWORLD
+softdepend: [PlaceholderAPI, LuckPerms, DecentHolograms, FancyNpcs]
+
+commands:
+  solarhub:
+    description: Comando principal de SolarHub
+    aliases: [sh, hubcore]
+  setspawn:
+    description: Establece el spawn del Hub
+  spawn:
+    description: Teletransporta al spawn del Hub
+  hub:
+    description: Teletransporta al Hub
+    aliases: [lobby]
+  build:
+    description: Activa o desactiva el modo construcción
+    aliases: [buildmode]
+  fly:
+    description: Activa o desactiva el vuelo
+  discord:
+    description: Muestra el enlace de Discord
+    aliases: [dc]
+  website:
+    description: Muestra el enlace del sitio web
+    aliases: [web, foro]
+  store:
+    description: Muestra el enlace de la tienda
+    aliases: [tienda, shop]
+  profile:
+    description: Abre tu menú de perfil y ajustes
+    aliases: [perfil, settings]
+  cosmetics:
+    description: Abre el menú de cosméticos
+    aliases: [cosmeticos]
+  pet:
+    description: Gestiona tu mascota (renombrar o montar)
+    aliases: [mascota]
+  queue:
+    description: Entra a la cola de una modalidad
+  leavequeue:
+    description: Sale de la cola actual
+    aliases: [salircola]
+
+permissions:
+  solarhub.*:
+    description: Acceso total a SolarHub
+    default: op
+    children:
+      solarhub.admin.*: true
+      solarhub.mod.*: true
+      solarhub.command.spawn: true
+      solarhub.command.hub: true
+      solarhub.doublejump.use: true
+      solarhub.launchpad.use: true
+      solarhub.pearl.use: true
+      solarhub.scoreboard.view: true
+      solarhub.tablist.view: true
+      solarhub.cosmetics.*: true
+
+  solarhub.admin.*:
+    description: Permisos de administración de SolarHub
+    default: op
+    children:
+      solarhub.command.use: true
+      solarhub.command.reload: true
+      solarhub.command.setspawn: true
+      solarhub.command.fly: true
+      solarhub.command.fly.others: true
+      solarhub.command.build: true
+      solarhub.command.build.others: true
+      solarhub.bypass.build: true
+      solarhub.bypass.chat: true
+      solarhub.bypass.drop: true
+      solarhub.bypass.pickup: true
+      solarhub.bypass.damage: true
+
+  solarhub.mod.*:
+    description: Permisos de moderación de SolarHub
+    default: false
+    children:
+      solarhub.command.use: true
+      solarhub.command.fly: true
+      solarhub.bypass.chat: true
+      solarhub.visibility.staff: true
+      solarhub.join.silent: true
+
+  solarhub.command.use:
+    description: Permite usar el comando base /solarhub
+    default: op
+  solarhub.command.reload:
+    description: Permite recargar las configuraciones de SolarHub
+    default: op
+  solarhub.command.setspawn:
+    description: Permite establecer el spawn del Hub
+    default: op
+  solarhub.command.spawn:
+    description: Permite teletransportarse al spawn
+    default: true
+  solarhub.command.hub:
+    description: Permite usar /hub
+    default: true
+  solarhub.command.social:
+    description: Permite usar comandos de redes sociales (/discord, /website, /store)
+    default: true
+  solarhub.command.fly:
+    description: Permite activar/desactivar el vuelo propio
+    default: op
+  solarhub.command.fly.others:
+    description: Permite activar/desactivar el vuelo a otros jugadores
+    default: op
+  solarhub.command.build:
+    description: Permite activar el modo construcción propio
+    default: op
+  solarhub.command.build.others:
+    description: Permite activar el modo construcción a otros jugadores
+    default: op
+
+  solarhub.bypass.build:
+    description: Permite construir/romper sin activar el modo build
+    default: op
+  solarhub.bypass.chat:
+    description: Omite el cooldown de chat
+    default: op
+  solarhub.bypass.drop:
+    description: Permite soltar ítems en el Hub
+    default: op
+  solarhub.bypass.pickup:
+    description: Permite recoger ítems en el Hub
+    default: op
+  solarhub.bypass.damage:
+    description: Permite recibir o causar daño en el Hub
+    default: op
+
+  solarhub.visibility.staff:
+    description: Marca al jugador como staff para el filtro de visibilidad
+    default: op
+  solarhub.doublejump.use:
+    description: Permite usar el doble salto en el Hub
+    default: true
+  solarhub.launchpad.use:
+    description: Permite usar las placas de lanzamiento
+    default: true
+  solarhub.pearl.use:
+    description: Permite usar la perla viajera del Hub
+    default: true
+  solarhub.join.silent:
+    description: Entra y sale del servidor sin mensaje global
+    default: false
+  solarhub.scoreboard.view:
+    description: Permite ver el scoreboard del Hub
+    default: true
+  solarhub.tablist.view:
+    description: Permite ver el tablist personalizado del Hub
+    default: true
+
+  solarhub.cosmetics.*:
+    description: Acceso a todos los cosméticos de SolarHub
+    default: op
+    children:
+      solarhub.cosmetics.particles.*: true
+      solarhub.cosmetics.hats.*: true
+      solarhub.cosmetics.pets.*: true
+      solarhub.cosmetics.suits.*: true
+      solarhub.cosmetics.pets.ride: true
+      solarhub.cosmetics.pets.rename: true
+  solarhub.cosmetics.particles.*:
+    description: Acceso a todas las partículas
+    default: op
+  solarhub.cosmetics.hats.*:
+    description: Acceso a todos los sombreros
+    default: op
+  solarhub.cosmetics.pets.*:
+    description: Acceso a todas las mascotas
+    default: op
+  solarhub.cosmetics.suits.*:
+    description: Acceso a todos los trajes
+    default: op
+  solarhub.cosmetics.pets.ride:
+    description: Permite montar tu mascota
+    default: op
+  solarhub.cosmetics.pets.rename:
+    description: Permite renombrar tu mascota
+    default: op
+  solarhub.command.moderation:
+    description: Permite usar mutechat, clearchat y maintenance
+    default: op
+  solarhub.bypass.maintenance:
+    description: Permite entrar durante el modo mantenimiento
+    default: op
+  solarhub.bypass.commands:
+    description: Omite el bloqueador de comandos y anti-tab
+    default: op
+  solarhub.join.firework:
+    description: Lanza fuegos artificiales al entrar al Hub
+    default: op
+  solarhub.gadget.grapple:
+    description: Permite usar el gancho en el Hub
+    default: true
+  solarhub.gadget.speed:
+    description: Permite usar el potenciador de velocidad
+    default: true
+  solarhub.gadget.elytra:
+    description: Permite usar la elytra del Hub
+    default: op
