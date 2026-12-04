@@ -104,6 +104,13 @@ public abstract class Menu implements InventoryHolder {
             return;
         }
         ConfigurationSection itemsSection = menuSection.getConfigurationSection("items");
+        ConfigurationSection currentLobbySec = menuSection.getConfigurationSection("current-lobby");
+        ConfigurationSection otherLobbySec = menuSection.getConfigurationSection("other-lobby");
+        String proxyServer = hubManager.getProxyService().getCurrentServerName();
+        String currentServerId = (proxyServer != null && !proxyServer.isEmpty())
+                ? proxyServer
+                : hubManager.getConfigManager().getServerId();
+
         if (itemsSection != null) {
             for (String key : itemsSection.getKeys(false)) {
                 ConfigurationSection itemSec = itemsSection.getConfigurationSection(key);
@@ -111,29 +118,68 @@ public abstract class Menu implements InventoryHolder {
                     continue;
                 }
                 int slot = itemSec.getInt("slot", 0);
-                String matName = itemSec.getString("material", "STONE");
-                Material material = matName != null ? Material.matchMaterial(matName) : Material.STONE;
                 String server = itemSec.getString("server", "");
                 if (server == null) {
                     server = "";
                 }
+                boolean isCurrentLobby = !server.isEmpty()
+                        && currentServerId != null
+                        && server.equalsIgnoreCase(currentServerId);
+
+                String matName = itemSec.getString("material", "STONE");
+                if (isCurrentLobby) {
+                    String itemCurrentMat = itemSec.getString("current-material");
+                    if (itemCurrentMat != null && !itemCurrentMat.isEmpty()) {
+                        matName = itemCurrentMat;
+                    } else if (currentLobbySec != null) {
+                        String globalCurrentMat = currentLobbySec.getString("material");
+                        if (globalCurrentMat != null && !globalCurrentMat.isEmpty()) {
+                            matName = globalCurrentMat;
+                        }
+                    }
+                }
+                Material material = matName != null ? Material.matchMaterial(matName) : Material.STONE;
+
                 int serverOnline = server.isEmpty() ? 0 : hubManager.getProxyService().getPlayerCount(server);
+                if (isCurrentLobby && serverOnline == 0) {
+                    serverOnline = Bukkit.getOnlinePlayers().size();
+                }
                 if (!server.isEmpty()) {
                     hubManager.getProxyService().requestPlayerCount(server);
                 }
 
                 String menuKey = menuSection.getName();
                 MessagesManager messages = hubManager.getMessagesManager();
+                String defaultStatus = isCurrentLobby
+                        ? (currentLobbySec != null ? currentLobbySec.getString("status-text", "&a✔ Estás en este lobby") : "&a✔ Estás en este lobby")
+                        : (otherLobbySec != null ? otherLobbySec.getString("status-text", "&#FCB75C▶ Clic para conectar") : "&#FCB75C▶ Clic para conectar");
+                String statusText = isCurrentLobby
+                        ? messages.getRaw(player, "menus." + menuKey + ".current-status", defaultStatus)
+                        : messages.getRaw(player, "menus." + menuKey + ".connect-status", defaultStatus);
+
                 String defaultName = itemSec.getString("name", key);
                 String rawName = messages.getRaw(player, "menus." + menuKey + ".items." + key + ".name", defaultName);
+                final int onlineCount = serverOnline;
                 String name = (rawName != null ? rawName : key)
-                        .replace("%server_online%", String.valueOf(serverOnline));
-                java.util.List<String> rawLore = messages.getRawList(
-                        player, "menus." + menuKey + ".items." + key + ".lore", itemSec.getStringList("lore"));
+                        .replace("%server_online%", String.valueOf(onlineCount))
+                        .replace("%lobby_status%", statusText != null ? statusText : "");
+
+                java.util.List<String> configLore = (isCurrentLobby && itemSec.isList("current-lore"))
+                        ? itemSec.getStringList("current-lore")
+                        : itemSec.getStringList("lore");
+                String loreMsgKey = isCurrentLobby
+                        ? "menus." + menuKey + ".items." + key + ".current-lore"
+                        : "menus." + menuKey + ".items." + key + ".lore";
+                java.util.List<String> rawLore = messages.getRawList(player, loreMsgKey, configLore);
+                final String finalStatus = statusText != null ? statusText : "";
                 java.util.List<String> lore = rawLore.stream()
-                        .map(line -> line.replace("%server_online%", String.valueOf(serverOnline)))
+                        .map(line -> line
+                                .replace("%server_online%", String.valueOf(onlineCount))
+                                .replace("%lobby_status%", finalStatus))
                         .toList();
-                boolean glow = itemSec.getBoolean("glow", false);
+
+                boolean glow = itemSec.getBoolean("glow", false)
+                        || (isCurrentLobby && (currentLobbySec == null || currentLobbySec.getBoolean("glow", true)));
                 int customModelData = itemSec.getInt("custom-model-data", 0);
                 boolean useQueue = itemSec.getBoolean("use-queue", false);
 
@@ -146,7 +192,16 @@ public abstract class Menu implements InventoryHolder {
                         .build();
 
                 final String targetServer = server;
+                final boolean alreadyHere = isCurrentLobby;
                 setItem(slot, stack, event -> {
+                    if (alreadyHere) {
+                        SoundUtil.play(player, Sound.ENTITY_VILLAGER_NO, 0.7f, 1.0f);
+                        String raw = messages.getRaw(player, "lobby-already-connected", "%prefix%&eYa estás conectado en &#FCB75C%server%&e.")
+                                .replace("%prefix%", messages.getPrefix(player))
+                                .replace("%server%", targetServer);
+                        player.sendMessage(TextUtil.format(player, raw));
+                        return;
+                    }
                     player.closeInventory();
                     if (!targetServer.isEmpty()) {
                         SoundUtil.play(player, Sound.ENTITY_ENDERMAN_TELEPORT, 0.7f, 1.2f);

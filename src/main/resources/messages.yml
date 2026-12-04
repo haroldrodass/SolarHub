@@ -29,6 +29,7 @@ visibility-staff: "%prefix%&eAhora solo ves al Staff."
 visibility-none: "%prefix%&cHas ocultado a todos los jugadores."
 
 server-connecting: "%prefix%&7Conectando a &#FCB75C%server%&7..."
+lobby-already-connected: "%prefix%&eYa estás conectado en &#FCB75C%server%&e."
 menu-not-found: "%prefix%&cNo se encontró el menú solicitado."
 chat-cooldown: "%prefix%&cEspera &f%time%s &cantes de volver a escribir."
 pearl-cooldown: "%prefix%&cEspera &f%time%s &cpara volver a usar la perla."
