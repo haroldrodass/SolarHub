@@ -6,6 +6,7 @@
 
 brand: "&#FCB75CS&#FDC377o&#FDCF92l&#FEDBAEa&#FEE7C9r&#FFF3E4H&#FFFFFFub"
 language: "es"
+server-id: "lobby-1"
 
 # Almacenamiento de datos de jugadores (YAML, SQLITE o MYSQL)
 storage:

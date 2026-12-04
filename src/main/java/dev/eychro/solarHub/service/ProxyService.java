@@ -25,6 +25,7 @@ public class ProxyService implements PluginMessageListener {
 
     private final SolarHub plugin;
     private final Map<String, Integer> serverCounts = new ConcurrentHashMap<>();
+    private volatile String currentServerName;
 
     public ProxyService(SolarHub plugin) {
         this.plugin = plugin;
@@ -53,6 +54,31 @@ public class ProxyService implements PluginMessageListener {
 
     public void requestNetworkCount() {
         requestPlayerCount("ALL");
+        if (currentServerName == null) {
+            requestCurrentServer();
+        }
+    }
+
+    public void requestCurrentServer() {
+        Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+        if (online.isEmpty()) {
+            return;
+        }
+        Player carrier = online.iterator().next();
+        if (!carrier.isOnline()) {
+            return;
+        }
+        try (ByteArrayOutputStream byteOut = new ByteArrayOutputStream();
+             DataOutputStream out = new DataOutputStream(byteOut)) {
+            out.writeUTF("GetServer");
+            carrier.sendPluginMessage(plugin, CHANNEL, byteOut.toByteArray());
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Error solicitando GetServer al proxy", e);
+        }
+    }
+
+    public String getCurrentServerName() {
+        return currentServerName;
     }
 
     public int getPlayerCount(String serverName) {
@@ -87,7 +113,12 @@ public class ProxyService implements PluginMessageListener {
         }
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
             String subChannel = in.readUTF();
-            if ("PlayerCount".equals(subChannel)) {
+            if ("GetServer".equals(subChannel)) {
+                String serverName = in.readUTF();
+                if (!serverName.isEmpty() && serverName.length() <= MAX_SERVER_NAME_LENGTH) {
+                    this.currentServerName = serverName;
+                }
+            } else if ("PlayerCount".equals(subChannel)) {
                 String server = in.readUTF();
                 int count = in.readInt();
                 if (count < 0 || server.isEmpty() || server.length() > MAX_SERVER_NAME_LENGTH) {

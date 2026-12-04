@@ -56,6 +56,10 @@ public class ConfigManager {
         return config.getString("language", "es");
     }
 
+    public String getServerId() {
+        return config.getString("server-id", "lobby-1");
+    }
+
     public boolean isModuleEnabled(String moduleKey) {
         return config.getBoolean("modules." + moduleKey, true);
     }
