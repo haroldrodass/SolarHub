@@ -3,12 +3,15 @@ package dev.eychro.solarHub.module.parkour;
 import dev.eychro.solarHub.SolarHub;
 import dev.eychro.solarHub.config.ConfigManager;
 import dev.eychro.solarHub.core.Module;
+import dev.eychro.solarHub.service.StorageService;
 import dev.eychro.solarHub.util.LocationUtil;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,6 +31,7 @@ public class ParkourManager implements Module {
 
     private final SolarHub plugin;
     private final ConfigManager configManager;
+    private final StorageService storageService;
     private final Map<UUID, Long> startTimes = new ConcurrentHashMap<>();
     private final Map<UUID, Location> playerCheckpoints = new ConcurrentHashMap<>();
     private final Map<UUID, ParkourRecord> bestRecords = new ConcurrentHashMap<>();
@@ -37,10 +41,12 @@ public class ParkourManager implements Module {
     private Location startLocation;
     private Location endLocation;
     private final List<Location> courseCheckpoints = new ArrayList<>();
+    private BukkitTask recordsSyncTask;
 
-    public ParkourManager(SolarHub plugin, ConfigManager configManager) {
+    public ParkourManager(SolarHub plugin, ConfigManager configManager, StorageService storageService) {
         this.plugin = plugin;
         this.configManager = configManager;
+        this.storageService = storageService;
     }
 
     @Override
@@ -80,17 +86,22 @@ public class ParkourManager implements Module {
         }
 
         bestRecords.clear();
-        ConfigurationSection recSec = dataConfig.getConfigurationSection("records");
-        if (recSec != null) {
-            for (String uuidStr : recSec.getKeys(false)) {
-                try {
-                    UUID uuid = UUID.fromString(uuidStr);
-                    String name = recSec.getString(uuidStr + ".name", "Unknown");
-                    long time = recSec.getLong(uuidStr + ".time", -1L);
-                    if (time >= 0L) {
-                        bestRecords.put(uuid, new ParkourRecord(uuid, name, time));
+        if (storageService != null && storageService.supportsSharedParkourRecords()) {
+            refreshSharedRecordsAsync();
+            recordsSyncTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::refreshSharedRecords, 1200L, 1200L);
+        } else {
+            ConfigurationSection recSec = dataConfig.getConfigurationSection("records");
+            if (recSec != null) {
+                for (String uuidStr : recSec.getKeys(false)) {
+                    try {
+                        UUID uuid = UUID.fromString(uuidStr);
+                        String name = recSec.getString(uuidStr + ".name", "Unknown");
+                        long time = recSec.getLong(uuidStr + ".time", -1L);
+                        if (time >= 0L) {
+                            bestRecords.put(uuid, new ParkourRecord(uuid, name, time));
+                        }
+                    } catch (IllegalArgumentException ignored) {
                     }
-                } catch (IllegalArgumentException ignored) {
                 }
             }
         }
@@ -98,11 +109,29 @@ public class ParkourManager implements Module {
 
     @Override
     public void disable() {
+        if (recordsSyncTask != null) {
+            recordsSyncTask.cancel();
+            recordsSyncTask = null;
+        }
         startTimes.clear();
         playerCheckpoints.clear();
         courseCheckpoints.clear();
         startLocation = null;
         endLocation = null;
+    }
+
+    private void refreshSharedRecordsAsync() {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, this::refreshSharedRecords);
+    }
+
+    private void refreshSharedRecords() {
+        if (storageService == null || !storageService.supportsSharedParkourRecords()) {
+            return;
+        }
+        Map<UUID, ParkourRecord> loaded = storageService.loadParkourRecords();
+        if (!loaded.isEmpty()) {
+            bestRecords.putAll(loaded);
+        }
     }
 
     public boolean isEnabled() {
@@ -204,11 +233,15 @@ public class ParkourManager implements Module {
         }
         ParkourRecord updated = new ParkourRecord(player.getUniqueId(), player.getName(), elapsedMs);
         bestRecords.put(player.getUniqueId(), updated);
-        ensureConfig();
-        String path = "records." + player.getUniqueId();
-        dataConfig.set(path + ".name", player.getName());
-        dataConfig.set(path + ".time", elapsedMs);
-        saveFile();
+        if (storageService != null && storageService.supportsSharedParkourRecords()) {
+            storageService.saveParkourRecordAsync(updated);
+        } else {
+            ensureConfig();
+            String path = "records." + player.getUniqueId();
+            dataConfig.set(path + ".name", player.getName());
+            dataConfig.set(path + ".time", elapsedMs);
+            saveFile();
+        }
         return true;
     }
 

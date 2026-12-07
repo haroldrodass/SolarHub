@@ -93,7 +93,7 @@ public class HubManager {
         this.visibilityManager = new VisibilityManager(plugin, configManager, playerDataService);
         this.announcementManager = new AnnouncementManager(plugin, configManager, messagesManager);
         this.cosmeticsManager = new CosmeticsManager(plugin, configManager);
-        this.parkourManager = new ParkourManager(plugin, configManager);
+        this.parkourManager = new ParkourManager(plugin, configManager, storageService);
         this.queueManager = new QueueManager(plugin, configManager, messagesManager, proxyService);
         this.npcManager = new NpcManager(plugin, configManager, hookManager);
         this.hologramManager = new HologramManager(configManager, hookManager);
