@@ -1,18 +1,22 @@
 package dev.eychro.solarHub.service;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import dev.eychro.solarHub.SolarHub;
 import dev.eychro.solarHub.config.ConfigManager;
 import dev.eychro.solarHub.model.HubPlayer;
+import dev.eychro.solarHub.module.parkour.ParkourManager;
 import org.bukkit.Bukkit;
 
 import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -22,10 +26,7 @@ public class SqlStorageService implements StorageService {
     private final ConfigManager configManager;
     private final boolean mysql;
 
-    private Connection connection;
-    private String jdbcUrl;
-    private String username;
-    private String password;
+    private HikariDataSource dataSource;
 
     public SqlStorageService(SolarHub plugin, ConfigManager configManager, boolean mysql) {
         this.plugin = plugin;
@@ -35,27 +36,42 @@ public class SqlStorageService implements StorageService {
 
     @Override
     public void initialize() {
+        HikariConfig hikari = new HikariConfig();
+        hikari.setPoolName("SolarHub-SQL");
+
         if (mysql) {
             String host = configManager.getConfig().getString("storage.mysql.host", "localhost");
             int port = configManager.getConfig().getInt("storage.mysql.port", 3306);
             String database = configManager.getConfig().getString("storage.mysql.database", "solarhub");
             boolean useSsl = configManager.getConfig().getBoolean("storage.mysql.use-ssl", false);
-            this.username = configManager.getConfig().getString("storage.mysql.username", "root");
-            this.password = configManager.getConfig().getString("storage.mysql.password", "");
-            this.jdbcUrl = "jdbc:mysql://" + host + ":" + port + "/" + database
-                    + "?useSSL=" + useSsl + "&autoReconnect=true&characterEncoding=utf8";
+            String username = configManager.getConfig().getString("storage.mysql.username", "root");
+            String password = configManager.getConfig().getString("storage.mysql.password", "");
+
+            hikari.setJdbcUrl("jdbc:mysql://" + host + ":" + port + "/" + database
+                    + "?useSSL=" + useSsl + "&characterEncoding=utf8&useUnicode=true");
+            hikari.setUsername(username);
+            hikari.setPassword(password);
+            hikari.setMaximumPoolSize(10);
+            hikari.setMinimumIdle(2);
+            hikari.setConnectionTimeout(5000L);
+            hikari.setMaxLifetime(1_800_000L);
+            hikari.addDataSourceProperty("cachePrepStmts", "true");
+            hikari.addDataSourceProperty("prepStmtCacheSize", "250");
+            hikari.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
         } else {
             File dataDir = new File(plugin.getDataFolder(), "data");
             if (!dataDir.exists()) {
                 dataDir.mkdirs();
             }
             File dbFile = new File(dataDir, "solarhub.db");
-            this.jdbcUrl = "jdbc:sqlite:" + dbFile.getAbsolutePath();
+            hikari.setJdbcUrl("jdbc:sqlite:" + dbFile.getAbsolutePath());
+            hikari.setMaximumPoolSize(1);
+            hikari.setConnectionTimeout(5000L);
         }
 
         try {
-            openConnection();
-            try (Statement st = connection.createStatement()) {
+            this.dataSource = new HikariDataSource(hikari);
+            try (Connection conn = dataSource.getConnection(); Statement st = conn.createStatement()) {
                 st.executeUpdate("""
                         CREATE TABLE IF NOT EXISTS solarhub_players (
                             uuid VARCHAR(36) PRIMARY KEY,
@@ -70,45 +86,38 @@ public class SqlStorageService implements StorageService {
                             pet_name TEXT
                         )
                         """);
+                st.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS solarhub_parkour_records (
+                            uuid VARCHAR(36) PRIMARY KEY,
+                            player_name VARCHAR(32) NOT NULL,
+                            best_time_ms BIGINT NOT NULL
+                        )
+                        """);
             }
-            plugin.getLogger().info("Almacenamiento SQL activado (" + (mysql ? "MySQL" : "SQLite") + ").");
-        } catch (SQLException e) {
+            plugin.getLogger().info("Almacenamiento SQL activado con HikariCP (" + (mysql ? "MySQL" : "SQLite") + ").");
+        } catch (Exception e) {
+            shutdown();
             throw new IllegalStateException("No se pudo inicializar el almacenamiento SQL", e);
         }
     }
 
-    private synchronized Connection getConnection() throws SQLException {
-        if (connection == null || connection.isClosed()) {
-            openConnection();
-        }
-        return connection;
-    }
-
-    private void openConnection() throws SQLException {
-        if (mysql) {
-            this.connection = DriverManager.getConnection(jdbcUrl, username, password);
-        } else {
-            this.connection = DriverManager.getConnection(jdbcUrl);
+    @Override
+    public void shutdown() {
+        if (dataSource != null) {
+            dataSource.close();
+            dataSource = null;
         }
     }
 
     @Override
-    public synchronized void shutdown() {
-        if (connection != null) {
-            try {
-                connection.close();
-            } catch (SQLException e) {
-                plugin.getLogger().log(Level.WARNING, "Error cerrando conexión SQL", e);
-            }
-            connection = null;
-        }
-    }
-
-    @Override
-    public synchronized HubPlayer loadPlayer(UUID uuid) {
+    public HubPlayer loadPlayer(UUID uuid) {
         HubPlayer hubPlayer = new HubPlayer(uuid);
+        if (dataSource == null) {
+            return hubPlayer;
+        }
         String sql = "SELECT language, visibility, double_jump, flying, particle_id, hat_id, pet_id, suit_id, pet_name FROM solarhub_players WHERE uuid = ?";
-        try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -140,7 +149,7 @@ public class SqlStorageService implements StorageService {
 
     @Override
     public void savePlayerAsync(HubPlayer hubPlayer) {
-        if (hubPlayer == null) {
+        if (hubPlayer == null || dataSource == null) {
             return;
         }
         if (plugin.isEnabled()) {
@@ -151,8 +160,8 @@ public class SqlStorageService implements StorageService {
     }
 
     @Override
-    public synchronized void savePlayerSync(HubPlayer hubPlayer) {
-        if (hubPlayer == null) {
+    public void savePlayerSync(HubPlayer hubPlayer) {
+        if (hubPlayer == null || dataSource == null) {
             return;
         }
         String sql = mysql
@@ -175,7 +184,8 @@ public class SqlStorageService implements StorageService {
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                   """;
 
-        try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, hubPlayer.getUuid().toString());
             ps.setString(2, hubPlayer.getLanguage());
             ps.setString(3, hubPlayer.getVisibilityMode().name());
@@ -189,6 +199,77 @@ public class SqlStorageService implements StorageService {
             ps.executeUpdate();
         } catch (SQLException e) {
             plugin.getLogger().log(Level.WARNING, "Error guardando jugador " + hubPlayer.getUuid() + " en SQL", e);
+        }
+    }
+
+    @Override
+    public boolean supportsSharedParkourRecords() {
+        return dataSource != null;
+    }
+
+    @Override
+    public Map<UUID, ParkourManager.ParkourRecord> loadParkourRecords() {
+        Map<UUID, ParkourManager.ParkourRecord> records = new HashMap<>();
+        if (dataSource == null) {
+            return records;
+        }
+        String sql = "SELECT uuid, player_name, best_time_ms FROM solarhub_parkour_records";
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                try {
+                    UUID uuid = UUID.fromString(rs.getString("uuid"));
+                    String name = rs.getString("player_name");
+                    long timeMs = rs.getLong("best_time_ms");
+                    if (timeMs >= 0L) {
+                        records.put(uuid, new ParkourManager.ParkourRecord(uuid, name, timeMs));
+                    }
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.WARNING, "Error cargando récords de parkour desde SQL", e);
+        }
+        return records;
+    }
+
+    @Override
+    public void saveParkourRecordAsync(ParkourManager.ParkourRecord record) {
+        if (record == null || dataSource == null) {
+            return;
+        }
+        Runnable task = () -> {
+            String sql = mysql
+                    ? """
+                      INSERT INTO solarhub_parkour_records (uuid, player_name, best_time_ms)
+                      VALUES (?, ?, ?)
+                      ON DUPLICATE KEY UPDATE
+                          player_name = VALUES(player_name),
+                          best_time_ms = LEAST(best_time_ms, VALUES(best_time_ms))
+                      """
+                    : """
+                      INSERT INTO solarhub_parkour_records (uuid, player_name, best_time_ms)
+                      VALUES (?, ?, ?)
+                      ON CONFLICT(uuid) DO UPDATE SET
+                          player_name = excluded.player_name,
+                          best_time_ms = MIN(best_time_ms, excluded.best_time_ms)
+                      """;
+            try (Connection conn = dataSource.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, record.uuid().toString());
+                ps.setString(2, record.playerName());
+                ps.setLong(3, record.timeMs());
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                plugin.getLogger().log(Level.WARNING, "Error guardando récord de parkour en SQL", e);
+            }
+        };
+
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, task);
+        } else {
+            task.run();
         }
     }
 
@@ -207,7 +288,7 @@ public class SqlStorageService implements StorageService {
             return null;
         }
         StringBuilder sb = new StringBuilder();
-        for (java.util.Map.Entry<String, String> entry : hubPlayer.getPetNames().entrySet()) {
+        for (Map.Entry<String, String> entry : hubPlayer.getPetNames().entrySet()) {
             if (!sb.isEmpty()) {
                 sb.append('\n');
             }

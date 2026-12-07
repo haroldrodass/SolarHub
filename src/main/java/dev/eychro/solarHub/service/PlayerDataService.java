@@ -16,6 +16,12 @@ public class PlayerDataService {
         this.storageService = storageService;
     }
 
+    public HubPlayer preload(UUID uuid) {
+        HubPlayer loaded = storageService.loadPlayer(uuid);
+        players.put(uuid, loaded);
+        return loaded;
+    }
+
     public HubPlayer getOrCreate(Player player) {
         return players.computeIfAbsent(player.getUniqueId(), storageService::loadPlayer);
     }
