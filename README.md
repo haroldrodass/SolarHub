@@ -2,7 +2,7 @@
 
 **SolarHub** is a modular Hub/Lobby plugin for **Paper** servers featuring spawn management, world protection, customizable hotbar & gadgets, interactive GUI menus, animated scoreboard and tablist, persistent cosmetics (particles, hats, pets, and suits), parkour with Top 10 leaderboard, queue system, NPCs, holograms, moderation tools, persistent storage (YAML/SQLite/MySQL), and per-player multi-language support.
 
-- **Version:** `1.0.0`
+- **Version:** `1.1.0`
 - **Platform:** Paper `26.3` or higher
 - **Java:** `25` or higher
 - **Optional / Recommended Dependencies:** `PlaceholderAPI`, `LuckPerms`, `DecentHolograms`, `FancyNpcs`
@@ -87,10 +87,10 @@ Requires **Java 25+** and **Apache Maven**:
 mvn clean package
 ```
 
-The compiled JAR will be output to `target/SolarHub-1.0.0.jar`.
+The compiled JAR will be output to `target/SolarHub-1.1.0.jar`.
 
 ### Server Installation
-1. Copy `SolarHub-1.0.0.jar` into the `plugins/` folder of your **Paper 26.3+** server.
+1. Copy `SolarHub-1.1.0.jar` into the `plugins/` folder of your **Paper 26.3+** server.
 2. *(Optional / Recommended)* Install `PlaceholderAPI`, `LuckPerms`, `DecentHolograms`, and/or `FancyNpcs`.
 3. Start the server to generate default configuration files in `plugins/SolarHub/`.
 4. Customize your configuration and run `/solarhub reload`.
@@ -240,8 +240,10 @@ When `PlaceholderAPI` is installed, SolarHub automatically registers the followi
 
 Configure `storage.type` in `config.yml`:
 - `YAML` *(default)*: stores per-player files in `plugins/SolarHub/data/players/`.
-- `SQLITE`: local SQLite database at `plugins/SolarHub/data/solarhub.db`.
-- `MYSQL`: remote MySQL database configured under `storage.mysql` (automatically falls back to `YAML` if the connection fails).
+- `SQLITE`: local SQLite database at `plugins/SolarHub/data/solarhub.db` powered by **HikariCP** connection pooling.
+- `MYSQL`: remote MySQL database configured under `storage.mysql` powered by **HikariCP** (automatically falls back to `YAML` if the connection fails).
+
+Player data is preloaded asynchronously on login (`AsyncPlayerPreLoginEvent`). When using `SQLITE` or `MYSQL`, parkour Top 10 records are also stored in `solarhub_parkour_records` and periodically synchronized across lobbies.
 
 Persisted per player: language preference, visibility mode, flight state, double jump toggle, active cosmetics (particle, hat, pet, suit), and individual custom pet names.
 
