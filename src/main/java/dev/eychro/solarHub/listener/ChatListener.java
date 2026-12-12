@@ -62,14 +62,41 @@ public class ChatListener implements Listener {
         }
 
         String format = config.getConfig().getString("chat.format", "%lp_prefix%&7%player% &8» &f%message%");
+        String resolvedFormat = resolveChatFormat(player, format);
         String plainMessage = PlainTextComponentSerializer.plainText().serialize(event.message());
 
-        Component formatted = TextUtil.format(player, format)
+        Component formatted = TextUtil.color(resolvedFormat)
                 .replaceText(builder -> builder
                         .matchLiteral("%message%")
                         .replacement(Component.text(plainMessage)));
 
         event.renderer(ChatRenderer.viewerUnaware((source, sourceDisplayName, message) -> formatted));
+    }
+
+    private String resolveChatFormat(Player player, String format) {
+        String resolved = TextUtil.replacePlaceholders(player, format);
+        if (!hubManager.getHookManager().getPlaceholderAPIHook().isEnabled()) {
+            return resolved;
+        }
+        String withoutMessageToken = resolved.replace("%message%", "");
+        if (withoutMessageToken.indexOf('%') < 0) {
+            return resolved;
+        }
+        if (org.bukkit.Bukkit.isPrimaryThread()) {
+            return hubManager.getHookManager().getPlaceholderAPIHook().apply(player, resolved);
+        }
+        try {
+            String safeForPapi = resolved.replace("%message%", "\u0000MSG\u0000");
+            String applied = org.bukkit.Bukkit.getScheduler().callSyncMethod(
+                    hubManager.getPlugin(),
+                    () -> player.isOnline()
+                            ? hubManager.getHookManager().getPlaceholderAPIHook().apply(player, safeForPapi)
+                            : safeForPapi
+            ).get(100L, java.util.concurrent.TimeUnit.MILLISECONDS);
+            return applied.replace("\u0000MSG\u0000", "%message%");
+        } catch (Exception ignored) {
+            return resolved;
+        }
     }
 
     @EventHandler

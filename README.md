@@ -2,7 +2,7 @@
 
 **SolarHub** is a modular Hub/Lobby plugin for **Paper** servers featuring spawn management, world protection, customizable hotbar & gadgets, interactive GUI menus, animated scoreboard and tablist, persistent cosmetics (particles, hats, pets, and suits), parkour with Top 10 leaderboard, queue system, NPCs, holograms, moderation tools, persistent storage (YAML/SQLite/MySQL), and per-player multi-language support.
 
-- **Version:** `1.2.0`
+- **Version:** `1.2.1`
 - **Platform:** Paper `26.4` or higher
 - **Java:** `25` or higher
 - **Optional / Recommended Dependencies:** `PlaceholderAPI`, `LuckPerms`, `DecentHolograms`, `FancyNpcs`
@@ -87,10 +87,10 @@ Requires **Java 25+** and **Apache Maven**:
 mvn clean package
 ```
 
-The compiled JAR will be output to `target/SolarHub-1.2.0.jar`.
+The compiled JAR will be output to `target/SolarHub-1.2.1.jar`.
 
 ### Server Installation
-1. Copy `SolarHub-1.2.0.jar` into the `plugins/` folder of your **Paper 26.4+** server.
+1. Copy `SolarHub-1.2.1.jar` into the `plugins/` folder of your **Paper 26.4+** server.
 2. *(Optional / Recommended)* Install `PlaceholderAPI`, `LuckPerms`, `DecentHolograms`, and/or `FancyNpcs`.
 3. Start the server to generate default configuration files in `plugins/SolarHub/`.
 4. Customize your configuration and run `/solarhub reload`.

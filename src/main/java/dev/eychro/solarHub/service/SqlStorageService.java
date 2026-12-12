@@ -22,6 +22,20 @@ import java.util.logging.Level;
 
 public class SqlStorageService implements StorageService {
 
+    private record PlayerSnapshot(
+            UUID uuid,
+            String language,
+            String visibility,
+            boolean doubleJump,
+            boolean flying,
+            String particleId,
+            String hatId,
+            String petId,
+            String suitId,
+            String encodedPetNames
+    ) {
+    }
+
     private final SolarHub plugin;
     private final ConfigManager configManager;
     private final boolean mysql;
@@ -48,7 +62,8 @@ public class SqlStorageService implements StorageService {
             String password = configManager.getConfig().getString("storage.mysql.password", "");
 
             hikari.setJdbcUrl("jdbc:mysql://" + host + ":" + port + "/" + database
-                    + "?useSSL=" + useSsl + "&characterEncoding=utf8&useUnicode=true");
+                    + "?useSSL=" + useSsl + "&allowPublicKeyRetrieval=" + (!useSsl)
+                    + "&characterEncoding=utf8&useUnicode=true");
             hikari.setUsername(username);
             hikari.setPassword(password);
             hikari.setMaximumPoolSize(10);
@@ -152,16 +167,39 @@ public class SqlStorageService implements StorageService {
         if (hubPlayer == null || dataSource == null) {
             return;
         }
+        PlayerSnapshot snapshot = snapshotPlayer(hubPlayer);
         if (plugin.isEnabled()) {
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> savePlayerSync(hubPlayer));
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> writeSnapshot(snapshot));
         } else {
-            savePlayerSync(hubPlayer);
+            writeSnapshot(snapshot);
         }
     }
 
     @Override
     public void savePlayerSync(HubPlayer hubPlayer) {
         if (hubPlayer == null || dataSource == null) {
+            return;
+        }
+        writeSnapshot(snapshotPlayer(hubPlayer));
+    }
+
+    private PlayerSnapshot snapshotPlayer(HubPlayer hubPlayer) {
+        return new PlayerSnapshot(
+                hubPlayer.getUuid(),
+                hubPlayer.getLanguage(),
+                hubPlayer.getVisibilityMode().name(),
+                hubPlayer.isDoubleJumpEnabled(),
+                hubPlayer.isFlying(),
+                hubPlayer.getActiveParticleId(),
+                hubPlayer.getActiveHatId(),
+                hubPlayer.getActivePetId(),
+                hubPlayer.getActiveSuitId(),
+                encodePetNames(hubPlayer)
+        );
+    }
+
+    private void writeSnapshot(PlayerSnapshot snapshot) {
+        if (snapshot == null || dataSource == null) {
             return;
         }
         String sql = mysql
@@ -186,19 +224,19 @@ public class SqlStorageService implements StorageService {
 
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, hubPlayer.getUuid().toString());
-            ps.setString(2, hubPlayer.getLanguage());
-            ps.setString(3, hubPlayer.getVisibilityMode().name());
-            ps.setBoolean(4, hubPlayer.isDoubleJumpEnabled());
-            ps.setBoolean(5, hubPlayer.isFlying());
-            ps.setString(6, hubPlayer.getActiveParticleId());
-            ps.setString(7, hubPlayer.getActiveHatId());
-            ps.setString(8, hubPlayer.getActivePetId());
-            ps.setString(9, hubPlayer.getActiveSuitId());
-            ps.setString(10, encodePetNames(hubPlayer));
+            ps.setString(1, snapshot.uuid().toString());
+            ps.setString(2, snapshot.language());
+            ps.setString(3, snapshot.visibility());
+            ps.setBoolean(4, snapshot.doubleJump());
+            ps.setBoolean(5, snapshot.flying());
+            ps.setString(6, snapshot.particleId());
+            ps.setString(7, snapshot.hatId());
+            ps.setString(8, snapshot.petId());
+            ps.setString(9, snapshot.suitId());
+            ps.setString(10, snapshot.encodedPetNames());
             ps.executeUpdate();
         } catch (SQLException e) {
-            plugin.getLogger().log(Level.WARNING, "Error guardando jugador " + hubPlayer.getUuid() + " en SQL", e);
+            plugin.getLogger().log(Level.WARNING, "Error guardando jugador " + snapshot.uuid() + " en SQL", e);
         }
     }
 

@@ -106,13 +106,19 @@ spawn:
 
 # Protección del mundo en el Hub
 world-protection:
+  disabled-worlds: []
   disable-block-break: true
   disable-block-place: true
+  disable-interact: true
   disable-damage: true
   disable-hunger: true
   disable-item-drop: true
   disable-item-pickup: true
   disable-weather-change: true
+  disable-mob-spawning: true
+  disable-leaves-decay: true
+  disable-block-fade: true
+  disable-block-spread: true
   lock-time: true
   time-value: 6000
 
@@ -137,6 +143,12 @@ hub-pearl:
   velocity-multiplier: 1.35
   sound: "entity.ender_pearl.throw"
 
+# Gadgets del Hub
+gadgets:
+  grapple:
+    cooldown-ms: 1500
+    max-speed: 2.4
+
 # Formato y control de chat en el Hub
 chat:
   format: "%lp_prefix%&7%player% &8» &f%message%"
@@ -152,6 +164,8 @@ announcements:
 # Cola de espera hacia modalidades
 queue:
   interval-ticks: 40
+  # Lista blanca de servidores (vacío = se detectan automáticamente desde menus.yml y hotbar.yml)
+  allowed-servers: []
 
 # Redes sociales (/discord, /website, /store)
 social:

@@ -43,7 +43,10 @@ public class PetsMenu extends Menu {
             boolean active = opt.id().equals(current);
             String defaultName = messages.getRaw(player, "menus.pets.items." + opt.id(), opt.defaultName());
             String customName = hubPlayer.getPetName(opt.id());
-            String petDisplayName = customName != null ? customName : defaultName;
+            boolean isCustomName = customName != null && !customName.isEmpty();
+            net.kyori.adventure.text.Component petDisplayComponent = isCustomName
+                    ? TextUtil.colorUserText(customName)
+                    : TextUtil.format(player, defaultName);
 
             List<String> lore;
             if (!unlocked) {
@@ -55,7 +58,7 @@ public class PetsMenu extends Menu {
             }
 
             setItem(opt.slot(), new ItemBuilder(opt.icon())
-                    .name(player, petDisplayName)
+                    .name(petDisplayComponent)
                     .lore(player, lore)
                     .glow(active)
                     .hideFlags()
@@ -65,14 +68,13 @@ public class PetsMenu extends Menu {
                     player.sendMessage(messages.get(player, "cosmetic-no-permission", "%prefix%&cNo tienes permiso para usar este cosmético."));
                     return;
                 }
-                cosmetics.setPet(player, opt, petDisplayName);
+                cosmetics.setPet(player, opt, petDisplayComponent);
                 hubPlayer.setActivePetId(opt.id());
                 hubManager.getPlayerDataService().save(hubPlayer);
                 SoundUtil.play(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.3f);
                 String raw = messages.getRaw(player, "cosmetic-pet-set", "%prefix%&aMascota invocada: %cosmetic%&a.")
-                        .replace("%prefix%", messages.getPrefix(player))
-                        .replace("%cosmetic%", petDisplayName);
-                player.sendMessage(TextUtil.format(player, raw));
+                        .replace("%prefix%", messages.getPrefix(player));
+                player.sendMessage(TextUtil.formatWithComponent(player, raw, "%cosmetic%", petDisplayComponent));
                 refresh();
             });
         }
@@ -81,7 +83,7 @@ public class PetsMenu extends Menu {
                 .name(player, messages.getRaw(player, "menus.pets.clear", "&cQuitar Mascota"))
                 .hideFlags()
                 .build(), event -> {
-            cosmetics.setPet(player, null, null);
+            cosmetics.clearPet(player);
             hubPlayer.setActivePetId(null);
             hubManager.getPlayerDataService().save(hubPlayer);
             SoundUtil.play(player, Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);

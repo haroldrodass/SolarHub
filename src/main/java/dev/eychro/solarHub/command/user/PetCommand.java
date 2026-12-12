@@ -47,6 +47,10 @@ public class PetCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(messages.get(player, "no-permission", "%prefix%&cNo tienes permisos para usar este comando."));
                 return true;
             }
+            if (hubManager.getParkourManager().isInParkour(player)) {
+                player.sendMessage(messages.get(player, "parkour-action-blocked", "%prefix%&cNo puedes usar eso durante el parkour."));
+                return true;
+            }
             if (!hubManager.getCosmeticsManager().ridePet(player)) {
                 player.sendMessage(messages.get(player, "pet-not-active", "%prefix%&cNo tienes ninguna mascota activa."));
                 return true;
@@ -59,7 +63,11 @@ public class PetCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(messages.get(player, "no-permission", "%prefix%&cNo tienes permisos para usar este comando."));
                 return true;
             }
-            String newName = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
+            String newName = TextUtil.sanitizeUserText(String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
+            if (newName.isEmpty()) {
+                player.sendMessage(messages.get(player, "pet-usage", "%prefix%&7Uso: &f/pet <name <nombre> | ride>"));
+                return true;
+            }
             if (newName.length() > 32) {
                 newName = newName.substring(0, 32);
             }
@@ -72,9 +80,8 @@ public class PetCommand implements CommandExecutor, TabCompleter {
             hubPlayer.setPetName(activePetId, newName);
             hubManager.getPlayerDataService().save(hubPlayer);
             String raw = messages.getRaw(player, "pet-renamed", "%prefix%&aMascota renombrada a %name%&a.")
-                    .replace("%prefix%", messages.getPrefix(player))
-                    .replace("%name%", newName);
-            player.sendMessage(TextUtil.format(player, raw));
+                    .replace("%prefix%", messages.getPrefix(player));
+            player.sendMessage(TextUtil.formatWithComponent(player, raw, "%name%", TextUtil.colorUserText(newName)));
             return true;
         }
 

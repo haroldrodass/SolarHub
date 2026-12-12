@@ -6,10 +6,16 @@ import dev.eychro.solarHub.util.TextUtil;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-public class QueueCommand implements CommandExecutor {
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+public class QueueCommand implements CommandExecutor, TabCompleter {
 
     private final HubManager hubManager;
     private final boolean leaveOnly;
@@ -36,20 +42,36 @@ public class QueueCommand implements CommandExecutor {
             return true;
         }
 
-        String server = args[0];
-        if (hubManager.getQueueManager().joinQueue(player, server)) {
-            int pos = hubManager.getQueueManager().getPosition(player, server);
+        String resolvedServer = hubManager.getQueueManager().resolveAllowedServer(args[0]);
+        if (resolvedServer == null) {
+            String raw = messages.getRaw(player, "queue-invalid-server", "%prefix%&cEl servidor &#FCB75C%server% &cno existe o no tiene cola habilitada.")
+                    .replace("%prefix%", messages.getPrefix(player));
+            player.sendMessage(TextUtil.formatWithLiteral(player, raw, "%server%", args[0]));
+            return true;
+        }
+
+        if (hubManager.getQueueManager().joinQueue(player, resolvedServer)) {
+            int pos = hubManager.getQueueManager().getPosition(player, resolvedServer);
             String raw = messages.getRaw(player, "queue-joined", "%prefix%&aEntraste a la cola de &#FCB75C%server% &7(Posición: &f#%pos%&7).")
                     .replace("%prefix%", messages.getPrefix(player))
-                    .replace("%server%", server)
                     .replace("%pos%", String.valueOf(pos));
-            player.sendMessage(TextUtil.format(player, raw));
+            player.sendMessage(TextUtil.formatWithLiteral(player, raw, "%server%", resolvedServer));
         } else {
             String raw = messages.getRaw(player, "queue-already", "%prefix%&eYa estás en la cola de &#FCB75C%server%&e.")
-                    .replace("%prefix%", messages.getPrefix(player))
-                    .replace("%server%", server);
-            player.sendMessage(TextUtil.format(player, raw));
+                    .replace("%prefix%", messages.getPrefix(player));
+            player.sendMessage(TextUtil.formatWithLiteral(player, raw, "%server%", resolvedServer));
         }
         return true;
+    }
+
+    @Override
+    public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull [] args) {
+        if (!leaveOnly && args.length == 1) {
+            String prefix = args[0].toLowerCase(Locale.ROOT);
+            return hubManager.getQueueManager().getAllowedServers().stream()
+                    .filter(s -> s.toLowerCase(Locale.ROOT).startsWith(prefix))
+                    .toList();
+        }
+        return Collections.emptyList();
     }
 }

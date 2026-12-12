@@ -67,6 +67,10 @@ public class FlyCommand implements CommandExecutor, TabCompleter {
 
         HubPlayer hubPlayer = hubManager.getPlayerDataService().getOrCreate(target);
         boolean nextState = !hubPlayer.isFlying();
+        if (nextState && hubManager.getParkourManager().isInParkour(target)) {
+            sender.sendMessage(messages.get(senderPlayer, "parkour-action-blocked", "%prefix%&cNo puedes activar el vuelo durante el parkour."));
+            return true;
+        }
         hubPlayer.setFlying(nextState);
         hubManager.getPlayerDataService().save(hubPlayer);
         if (nextState) {

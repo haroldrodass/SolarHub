@@ -39,6 +39,7 @@ queue-joined: "%prefix%&aVous avez rejoint la file pour &#FCB75C%server% &7(Posi
 queue-already: "%prefix%&eVous êtes déjà dans la file pour &#FCB75C%server%&e."
 queue-left: "%prefix%&cVous avez quitté la file."
 queue-not-in: "%prefix%&7Vous n'êtes dans aucune file."
+queue-invalid-server: "%prefix%&cLe serveur &#FCB75C%server% &cn'existe pas ou n'a pas de file activée."
 
 parkour-started: "%prefix%&aParkour commencé ! &7Bonne chance."
 parkour-checkpoint: "%prefix%&aPoint de contrôle sauvegardé !"
@@ -47,6 +48,8 @@ parkour-reset: "%prefix%&cParkour réinitialisé."
 parkour-start-set: "%prefix%&aDépart du parkour défini."
 parkour-checkpoint-added: "%prefix%&aPoint de contrôle du parkour ajouté."
 parkour-end-set: "%prefix%&aArrivée du parkour définie."
+parkour-action-blocked: "%prefix%&cVous ne pouvez pas utiliser cela pendant le parkour."
+parkour-cancelled-teleport: "%prefix%&cVotre course de parkour a été annulée suite à une téléportation."
 parkour-usage: "%prefix%&7Utilisation : &f/solarhub parkour <setstart|setcheckpoint|setend|reset>"
 
 npc-spawned: "%prefix%&aPNJ &#FCB75C%id% &acréé avec succès."

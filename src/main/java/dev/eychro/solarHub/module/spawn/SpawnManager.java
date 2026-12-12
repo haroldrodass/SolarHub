@@ -73,7 +73,7 @@ public class SpawnManager implements Module {
             return false;
         }
         player.setFallDistance(0.0f);
-        player.teleport(target);
+        player.teleportAsync(target);
         return true;
     }
 

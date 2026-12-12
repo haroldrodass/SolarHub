@@ -45,6 +45,7 @@ public class HotbarListener implements Listener {
     private final HubManager hubManager;
     private final NamespacedKey pearlKey;
     private final Map<UUID, Long> pearlCooldowns = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> grappleCooldowns = new ConcurrentHashMap<>();
     private final Set<UUID> activePearlRiders = ConcurrentHashMap.newKeySet();
 
     public HotbarListener(HubManager hubManager) {
@@ -69,9 +70,8 @@ public class HotbarListener implements Listener {
             return;
         }
 
-        int slot = player.getInventory().getHeldItemSlot();
-        HotbarItem item = hubManager.getHotbarManager().getItemAtSlot(slot);
-        if (item == null || event.getItem() == null || event.getItem().getType().isAir()) {
+        HotbarItem item = hubManager.getHotbarManager().getItemFromStack(event.getItem());
+        if (item == null) {
             return;
         }
         if ("GADGET:GRAPPLE".equalsIgnoreCase(item.getAction())) {
@@ -88,7 +88,7 @@ public class HotbarListener implements Listener {
         if (!hubManager.getHotbarManager().isEnabled() || isBuildMode(player)) {
             return;
         }
-        HotbarItem item = hubManager.getHotbarManager().getItemAtSlot(player.getInventory().getHeldItemSlot());
+        HotbarItem item = hubManager.getHotbarManager().getItemFromStack(player.getInventory().getItemInMainHand());
         if (item == null || !"GADGET:GRAPPLE".equalsIgnoreCase(item.getAction())) {
             return;
         }
@@ -104,10 +104,23 @@ public class HotbarListener implements Listener {
         if (event.getState() == PlayerFishEvent.State.REEL_IN
                 || event.getState() == PlayerFishEvent.State.IN_GROUND
                 || event.getState() == PlayerFishEvent.State.CAUGHT_ENTITY) {
+            long cooldownMs = Math.max(0L, hubManager.getConfigManager().getConfig().getLong("gadgets.grapple.cooldown-ms", 1500L));
+            long now = System.currentTimeMillis();
+            long expiresAt = grappleCooldowns.getOrDefault(player.getUniqueId(), 0L);
+            if (cooldownMs > 0L && now < expiresAt) {
+                return;
+            }
+            if (cooldownMs > 0L) {
+                grappleCooldowns.put(player.getUniqueId(), now + cooldownMs);
+            }
             Vector pull = event.getHook().getLocation().toVector()
                     .subtract(player.getLocation().toVector())
                     .multiply(0.32);
-            pull.setY(Math.max(0.45, pull.getY() + 0.35));
+            double maxSpeed = Math.max(0.5, hubManager.getConfigManager().getConfig().getDouble("gadgets.grapple.max-speed", 2.4));
+            if (pull.lengthSquared() > maxSpeed * maxSpeed) {
+                pull.normalize().multiply(maxSpeed);
+            }
+            pull.setY(Math.clamp(pull.getY() + 0.35, 0.45, 1.35));
             player.setVelocity(pull);
             SoundUtil.play(player, Sound.ENTITY_FISHING_BOBBER_RETRIEVE, 0.8f, 1.3f);
         }
@@ -196,6 +209,7 @@ public class HotbarListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         pearlCooldowns.remove(player.getUniqueId());
+        grappleCooldowns.remove(player.getUniqueId());
         activePearlRiders.remove(player.getUniqueId());
         if (player.getVehicle() instanceof EnderPearl pearl
                 && pearl.getPersistentDataContainer().has(pearlKey, PersistentDataType.BYTE)) {
@@ -216,6 +230,10 @@ public class HotbarListener implements Listener {
         }
 
         if (action.equalsIgnoreCase("GADGET:SPEED")) {
+            if (hubManager.getParkourManager().isInParkour(player)) {
+                player.sendMessage(messages.get(player, "parkour-action-blocked", "%prefix%&cNo puedes usar gadgets durante el parkour."));
+                return;
+            }
             if (!hubManager.getConfigManager().hasPermission(player, "gadget-speed", Permissions.GADGET_SPEED)) {
                 player.sendMessage(messages.get(player, "no-permission", "%prefix%&cNo tienes permisos para usar este comando."));
                 return;
@@ -234,13 +252,21 @@ public class HotbarListener implements Listener {
         }
 
         if (action.equalsIgnoreCase("GADGET:ELYTRA")) {
+            if (hubManager.getParkourManager().isInParkour(player)) {
+                player.sendMessage(messages.get(player, "parkour-action-blocked", "%prefix%&cNo puedes usar gadgets durante el parkour."));
+                return;
+            }
             if (!hubManager.getConfigManager().hasPermission(player, "gadget-elytra", Permissions.GADGET_ELYTRA)) {
                 player.sendMessage(messages.get(player, "no-permission", "%prefix%&cNo tienes permisos para usar este comando."));
                 return;
             }
             ItemStack chest = player.getInventory().getChestplate();
             if (chest != null && chest.getType() == Material.ELYTRA) {
-                player.getInventory().setChestplate(null);
+                player.setGliding(false);
+                HubPlayer hubPlayer = hubManager.getPlayerDataService().get(player.getUniqueId());
+                if (!hubManager.getCosmeticsManager().restoreSuitChestplate(player, hubPlayer, messages)) {
+                    player.getInventory().setChestplate(null);
+                }
                 player.sendMessage(messages.get(player, "gadget-elytra-off", "%prefix%&cElytra guardada."));
             } else {
                 player.getInventory().setChestplate(new ItemStack(Material.ELYTRA));

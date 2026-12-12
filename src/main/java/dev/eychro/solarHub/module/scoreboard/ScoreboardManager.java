@@ -6,6 +6,7 @@ import dev.eychro.solarHub.config.ScoreboardConfig;
 import dev.eychro.solarHub.core.Module;
 import dev.eychro.solarHub.util.Permissions;
 import dev.eychro.solarHub.util.TextUtil;
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -124,7 +125,9 @@ public class ScoreboardManager implements Module {
         Scoreboard board = manager.getNewScoreboard();
 
         List<String> titleFrames = config.getTitleFrames();
-        String initialTitle = titleFrames.get(titleIndex % titleFrames.size());
+        String initialTitle = titleFrames.isEmpty()
+                ? TextUtil.BRAND
+                : titleFrames.get(titleIndex % titleFrames.size());
 
         Objective objective = board.registerNewObjective(
                 "solarhub",
@@ -132,6 +135,9 @@ public class ScoreboardManager implements Module {
                 TextUtil.format(player, initialTitle)
         );
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+        if (config.isScoreboardHideNumbers()) {
+            objective.numberFormat(NumberFormat.blank());
+        }
 
         List<List<String>> lineFrames = config.getLineFrames();
         int lineCount = Math.min(lineFrames.size(), MAX_LINES);
@@ -186,6 +192,9 @@ public class ScoreboardManager implements Module {
                 continue;
             }
             List<String> frames = lineFrames.get(i);
+            if (frames.isEmpty()) {
+                continue;
+            }
             String rawLine = frames.get(linesTick % frames.size());
             String resolved = TextUtil.replacePlaceholders(player, rawLine);
             if (i < cache.length && resolved.equals(cache[i])) {

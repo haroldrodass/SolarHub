@@ -12,12 +12,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class TablistManager implements Module {
 
     private final SolarHub plugin;
     private final ConfigManager configManager;
     private final ScoreboardConfig config;
+    private final Map<UUID, String> lastHeaders = new ConcurrentHashMap<>();
+    private final Map<UUID, String> lastFooters = new ConcurrentHashMap<>();
+    private final Map<UUID, String> lastNames = new ConcurrentHashMap<>();
 
     private BukkitTask headerTask;
     private BukkitTask footerTask;
@@ -43,6 +49,9 @@ public class TablistManager implements Module {
 
         headerIndex = 0;
         footerIndex = 0;
+        lastHeaders.clear();
+        lastFooters.clear();
+        lastNames.clear();
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             applyPlayer(player);
@@ -74,7 +83,10 @@ public class TablistManager implements Module {
                 }
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     if (isEligible(player)) {
-                        player.sendPlayerListHeader(buildComponent(player, headers, headerIndex));
+                        String resolved = resolveFrame(player, headers, headerIndex);
+                        if (!resolved.equals(lastHeaders.put(player.getUniqueId(), resolved))) {
+                            player.sendPlayerListHeader(TextUtil.color(resolved));
+                        }
                         updatePlayerName(player);
                     }
                 }
@@ -87,7 +99,10 @@ public class TablistManager implements Module {
                 }
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     if (isEligible(player)) {
-                        player.sendPlayerListFooter(buildComponent(player, footers, footerIndex));
+                        String resolved = resolveFrame(player, footers, footerIndex);
+                        if (!resolved.equals(lastFooters.put(player.getUniqueId(), resolved))) {
+                            player.sendPlayerListFooter(TextUtil.color(resolved));
+                        }
                     }
                 }
             }, footerInterval, footerInterval);
@@ -107,6 +122,9 @@ public class TablistManager implements Module {
         for (Player player : Bukkit.getOnlinePlayers()) {
             clearPlayer(player);
         }
+        lastHeaders.clear();
+        lastFooters.clear();
+        lastNames.clear();
     }
 
     public void applyPlayer(Player player) {
@@ -117,15 +135,27 @@ public class TablistManager implements Module {
         updatePlayerName(player);
     }
 
+    public void removePlayer(Player player) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        lastHeaders.remove(uuid);
+        lastFooters.remove(uuid);
+        lastNames.remove(uuid);
+    }
+
     public void handleWorldChange(Player player) {
         if (!isEnabled() || !isEligible(player)) {
             clearPlayer(player);
         } else {
+            removePlayer(player);
             applyPlayer(player);
         }
     }
 
     private void clearPlayer(Player player) {
+        removePlayer(player);
         player.sendPlayerListHeaderAndFooter(Component.empty(), Component.empty());
         player.playerListName(null);
     }
@@ -143,27 +173,34 @@ public class TablistManager implements Module {
         if (!isEligible(player)) {
             return;
         }
-        Component header = buildComponent(player, config.getTabHeaderFrames(), headerIndex);
-        Component footer = buildComponent(player, config.getTabFooterFrames(), footerIndex);
-        player.sendPlayerListHeaderAndFooter(header, footer);
+        UUID uuid = player.getUniqueId();
+        String resolvedHeader = resolveFrame(player, config.getTabHeaderFrames(), headerIndex);
+        String resolvedFooter = resolveFrame(player, config.getTabFooterFrames(), footerIndex);
+        boolean headerChanged = !resolvedHeader.equals(lastHeaders.put(uuid, resolvedHeader));
+        boolean footerChanged = !resolvedFooter.equals(lastFooters.put(uuid, resolvedFooter));
+        if (headerChanged || footerChanged) {
+            player.sendPlayerListHeaderAndFooter(TextUtil.color(resolvedHeader), TextUtil.color(resolvedFooter));
+        }
     }
 
     private void updatePlayerName(Player player) {
         if (!config.isTabPlayerFormatEnabled()) {
             return;
         }
-        player.playerListName(TextUtil.format(player, config.getTabPlayerFormat()));
+        String resolved = TextUtil.replacePlaceholders(player, config.getTabPlayerFormat());
+        if (!resolved.equals(lastNames.put(player.getUniqueId(), resolved))) {
+            player.playerListName(TextUtil.color(resolved));
+        }
     }
 
-    private Component buildComponent(Player player, List<List<String>> frames, int index) {
+    private String resolveFrame(Player player, List<List<String>> frames, int index) {
         if (frames.isEmpty()) {
-            return Component.empty();
+            return "";
         }
         List<String> lines = frames.get(index % frames.size());
         if (lines.isEmpty()) {
-            return Component.empty();
+            return "";
         }
-        String joined = String.join("\n", lines);
-        return TextUtil.format(player, joined);
+        return TextUtil.replacePlaceholders(player, String.join("\n", lines));
     }
 }

@@ -2,17 +2,21 @@ package dev.eychro.solarHub.config;
 
 import dev.eychro.solarHub.SolarHub;
 import dev.eychro.solarHub.util.TextUtil;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.logging.Level;
 
 public class ConfigManager {
 
     private final SolarHub plugin;
+    private final Object saveLock = new Object();
     private volatile FileConfiguration config;
     private File configFile;
 
@@ -34,13 +38,28 @@ public class ConfigManager {
     }
 
     public void save() {
-        if (config == null || configFile == null) {
+        FileConfiguration current = this.config;
+        File target = this.configFile;
+        if (current == null || target == null) {
             return;
         }
-        try {
-            config.save(configFile);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "No se pudo guardar config.yml", e);
+        String serialized = current.saveToString();
+        Runnable writeTask = () -> {
+            synchronized (saveLock) {
+                try {
+                    if (target.getParentFile() != null && !target.getParentFile().exists()) {
+                        target.getParentFile().mkdirs();
+                    }
+                    Files.writeString(target.toPath(), serialized, StandardCharsets.UTF_8);
+                } catch (IOException e) {
+                    plugin.getLogger().log(Level.SEVERE, "No se pudo guardar config.yml", e);
+                }
+            }
+        };
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, writeTask);
+        } else {
+            writeTask.run();
         }
     }
 

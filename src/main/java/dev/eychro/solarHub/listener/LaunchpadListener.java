@@ -7,6 +7,7 @@ import dev.eychro.solarHub.util.SoundUtil;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -27,6 +28,13 @@ public class LaunchpadListener implements Listener {
     private final HubManager hubManager;
     private final Map<UUID, Long> cooldowns = new ConcurrentHashMap<>();
 
+    private FileConfiguration cachedConfigRef;
+    private Material cachedPlateType;
+    private Material cachedBlockType;
+    private double cachedHorizontal;
+    private double cachedVertical;
+    private String cachedSoundName;
+
     public LaunchpadListener(HubManager hubManager) {
         this.hubManager = hubManager;
     }
@@ -41,16 +49,13 @@ public class LaunchpadListener implements Listener {
             return;
         }
 
-        String plateName = config.getConfig().getString("launchpad.plate-type", "HEAVY_WEIGHTED_PRESSURE_PLATE");
-        Material plateType = plateName != null ? Material.matchMaterial(plateName) : null;
+        ensureCache(config.getConfig());
         Block plate = event.getClickedBlock();
-        if (plateType == null || plate.getType() != plateType) {
+        if (cachedPlateType == null || plate.getType() != cachedPlateType) {
             return;
         }
 
-        String blockName = config.getConfig().getString("launchpad.block-type", "SLIME_BLOCK");
-        Material blockType = blockName != null ? Material.matchMaterial(blockName) : null;
-        if (blockType == null || plate.getRelative(BlockFace.DOWN).getType() != blockType) {
+        if (cachedBlockType == null || plate.getRelative(BlockFace.DOWN).getType() != cachedBlockType) {
             return;
         }
 
@@ -67,17 +72,28 @@ public class LaunchpadListener implements Listener {
         cooldowns.put(player.getUniqueId(), now + LAUNCH_COOLDOWN_MS);
 
         event.setCancelled(true);
-        double horizontal = config.getConfig().getDouble("launchpad.velocity-horizontal", 2.0);
-        double vertical = config.getConfig().getDouble("launchpad.velocity-vertical", 1.0);
         Vector velocity = player.getLocation().getDirection().setY(0.0);
         if (velocity.lengthSquared() > 0.0) {
-            velocity.normalize().multiply(horizontal);
+            velocity.normalize().multiply(cachedHorizontal);
         }
-        velocity.setY(vertical);
+        velocity.setY(cachedVertical);
         player.setVelocity(velocity);
 
-        String soundName = config.getConfig().getString("launchpad.sound", "entity.firework_rocket.launch");
-        SoundUtil.play(player, soundName, 0.8f, 1.1f);
+        SoundUtil.play(player, cachedSoundName, 0.8f, 1.1f);
+    }
+
+    private void ensureCache(FileConfiguration cfg) {
+        if (cfg == cachedConfigRef) {
+            return;
+        }
+        cachedConfigRef = cfg;
+        String plateName = cfg.getString("launchpad.plate-type", "HEAVY_WEIGHTED_PRESSURE_PLATE");
+        cachedPlateType = plateName != null ? Material.matchMaterial(plateName) : null;
+        String blockName = cfg.getString("launchpad.block-type", "SLIME_BLOCK");
+        cachedBlockType = blockName != null ? Material.matchMaterial(blockName) : null;
+        cachedHorizontal = cfg.getDouble("launchpad.velocity-horizontal", 2.0);
+        cachedVertical = cfg.getDouble("launchpad.velocity-vertical", 1.0);
+        cachedSoundName = cfg.getString("launchpad.sound", "entity.firework_rocket.launch");
     }
 
     @EventHandler

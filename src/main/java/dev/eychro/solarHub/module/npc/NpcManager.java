@@ -5,6 +5,7 @@ import dev.eychro.solarHub.config.ConfigManager;
 import dev.eychro.solarHub.core.Module;
 import dev.eychro.solarHub.hook.FancyNpcsHook;
 import dev.eychro.solarHub.hook.HookManager;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -13,6 +14,8 @@ import org.bukkit.entity.EntityType;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -27,6 +30,7 @@ public class NpcManager implements Module {
     private final ConfigManager configManager;
     private final HookManager hookManager;
     private final Map<String, String> npcActions = new ConcurrentHashMap<>();
+    private final Object fileWriteLock = new Object();
 
     private File dataFile;
     private FileConfiguration dataConfig;
@@ -151,13 +155,24 @@ public class NpcManager implements Module {
         if (dataFile == null) {
             dataFile = new File(plugin.getDataFolder(), "data/npcs.yml");
         }
-        if (dataFile.getParentFile() != null && !dataFile.getParentFile().exists()) {
-            dataFile.getParentFile().mkdirs();
-        }
-        try {
-            dataConfig.save(dataFile);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "No se pudo guardar data/npcs.yml", e);
+        String serialized = dataConfig.saveToString();
+        File target = dataFile;
+        Runnable writeTask = () -> {
+            synchronized (fileWriteLock) {
+                try {
+                    if (target.getParentFile() != null && !target.getParentFile().exists()) {
+                        target.getParentFile().mkdirs();
+                    }
+                    Files.writeString(target.toPath(), serialized, StandardCharsets.UTF_8);
+                } catch (IOException e) {
+                    plugin.getLogger().log(Level.WARNING, "No se pudo guardar data/npcs.yml", e);
+                }
+            }
+        };
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, writeTask);
+        } else {
+            writeTask.run();
         }
     }
 }

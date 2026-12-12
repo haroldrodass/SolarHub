@@ -39,6 +39,7 @@ queue-joined: "%prefix%&aVocê entrou na fila de &#FCB75C%server% &7(Posição: 
 queue-already: "%prefix%&eVocê já está na fila de &#FCB75C%server%&e."
 queue-left: "%prefix%&cVocê saiu da fila."
 queue-not-in: "%prefix%&7Você não está em nenhuma fila."
+queue-invalid-server: "%prefix%&cO servidor &#FCB75C%server% &cnão existe ou não possui fila habilitada."
 
 parkour-started: "%prefix%&aParkour iniciado! &7Boa sorte."
 parkour-checkpoint: "%prefix%&aCheckpoint salvo!"
@@ -47,6 +48,8 @@ parkour-reset: "%prefix%&cParkour reiniciado."
 parkour-start-set: "%prefix%&aInício do parkour definido."
 parkour-checkpoint-added: "%prefix%&aCheckpoint do parkour adicionado."
 parkour-end-set: "%prefix%&aMeta do parkour definida."
+parkour-action-blocked: "%prefix%&cVocê não pode usar isso durante o parkour."
+parkour-cancelled-teleport: "%prefix%&cSua corrida de parkour foi cancelada ao se teleportar."
 parkour-usage: "%prefix%&7Uso: &f/solarhub parkour <setstart|setcheckpoint|setend|reset>"
 
 npc-spawned: "%prefix%&aNPC &#FCB75C%id% &acriado com sucesso."

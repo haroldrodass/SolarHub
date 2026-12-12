@@ -42,6 +42,13 @@ public class ItemBuilder {
         return this;
     }
 
+    public ItemBuilder name(Component component) {
+        if (meta != null && component != null) {
+            meta.displayName(component.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+        }
+        return this;
+    }
+
     public ItemBuilder lore(List<String> lines) {
         return lore(null, lines);
     }

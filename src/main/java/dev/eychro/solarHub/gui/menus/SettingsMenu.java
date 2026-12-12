@@ -99,7 +99,9 @@ public class SettingsMenu extends Menu {
             if (!next && !hubPlayer.isFlying()) {
                 player.setAllowFlight(false);
                 player.setFlying(false);
-            } else if (next && hubManager.getConfigManager().hasPermission(player, "doublejump-use", Permissions.DOUBLE_JUMP_USE)) {
+            } else if (next
+                    && !hubManager.getParkourManager().isInParkour(player)
+                    && hubManager.getConfigManager().hasPermission(player, "doublejump-use", Permissions.DOUBLE_JUMP_USE)) {
                 player.setAllowFlight(true);
             }
             SoundUtil.play(player, Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
@@ -167,6 +169,11 @@ public class SettingsMenu extends Menu {
                     .hideFlags()
                     .build(), event -> {
                 boolean next = !hubPlayer.isFlying();
+                if (next && hubManager.getParkourManager().isInParkour(player)) {
+                    SoundUtil.play(player, Sound.ENTITY_VILLAGER_NO, 0.7f, 1.0f);
+                    player.sendMessage(messages.get(player, "parkour-action-blocked", "%prefix%&cNo puedes activar el vuelo durante el parkour."));
+                    return;
+                }
                 hubPlayer.setFlying(next);
                 hubManager.getPlayerDataService().save(hubPlayer);
                 if (next) {

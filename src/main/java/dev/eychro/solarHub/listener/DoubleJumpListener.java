@@ -48,9 +48,14 @@ public class DoubleJumpListener implements Listener {
             return;
         }
         Location to = event.getTo();
-        boolean onSolidGround = to.getWorld()
-                .getBlockAt(to.getBlockX(), (int) Math.floor(to.getY() - 0.1), to.getBlockZ())
-                .isSolid();
+        int blockX = to.getBlockX();
+        int blockZ = to.getBlockZ();
+        if (!to.getWorld().isChunkLoaded(blockX >> 4, blockZ >> 4)) {
+            return;
+        }
+        boolean onSolidGround = !to.getWorld()
+                .getBlockAt(blockX, (int) Math.floor(to.getY() - 0.1), blockZ)
+                .isPassable();
         if (onSolidGround) {
             long expiresAt = cooldowns.getOrDefault(player.getUniqueId(), 0L);
             if (System.currentTimeMillis() >= expiresAt) {

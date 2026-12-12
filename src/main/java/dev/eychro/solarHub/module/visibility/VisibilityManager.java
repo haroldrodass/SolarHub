@@ -4,9 +4,11 @@ import dev.eychro.solarHub.SolarHub;
 import dev.eychro.solarHub.config.ConfigManager;
 import dev.eychro.solarHub.core.Module;
 import dev.eychro.solarHub.model.HubPlayer;
+import dev.eychro.solarHub.module.cosmetics.CosmeticsManager;
 import dev.eychro.solarHub.service.PlayerDataService;
 import dev.eychro.solarHub.util.Permissions;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 public class VisibilityManager implements Module {
@@ -14,11 +16,16 @@ public class VisibilityManager implements Module {
     private final SolarHub plugin;
     private final ConfigManager configManager;
     private final PlayerDataService playerDataService;
+    private CosmeticsManager cosmeticsManager;
 
     public VisibilityManager(SolarHub plugin, ConfigManager configManager, PlayerDataService playerDataService) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.playerDataService = playerDataService;
+    }
+
+    public void setCosmeticsManager(CosmeticsManager cosmeticsManager) {
+        this.cosmeticsManager = cosmeticsManager;
     }
 
     @Override
@@ -42,6 +49,7 @@ public class VisibilityManager implements Module {
             for (Player target : Bukkit.getOnlinePlayers()) {
                 if (!viewer.equals(target)) {
                     viewer.showPlayer(plugin, target);
+                    updatePetVisibility(viewer, target, true);
                 }
             }
         }
@@ -98,16 +106,31 @@ public class VisibilityManager implements Module {
     }
 
     private void updatePair(Player viewer, Player target, HubPlayer.VisibilityMode mode) {
-        switch (mode) {
-            case ALL -> viewer.showPlayer(plugin, target);
-            case STAFF -> {
-                if (configManager.hasPermission(target, "visibility-staff", Permissions.VISIBILITY_STAFF)) {
-                    viewer.showPlayer(plugin, target);
-                } else {
-                    viewer.hidePlayer(plugin, target);
-                }
-            }
-            case NONE -> viewer.hidePlayer(plugin, target);
+        boolean visible = switch (mode) {
+            case ALL -> true;
+            case STAFF -> configManager.hasPermission(target, "visibility-staff", Permissions.VISIBILITY_STAFF);
+            case NONE -> false;
+        };
+        if (visible) {
+            viewer.showPlayer(plugin, target);
+        } else {
+            viewer.hidePlayer(plugin, target);
+        }
+        updatePetVisibility(viewer, target, visible);
+    }
+
+    private void updatePetVisibility(Player viewer, Player owner, boolean visible) {
+        if (cosmeticsManager == null) {
+            return;
+        }
+        Entity pet = cosmeticsManager.getPetEntity(owner.getUniqueId());
+        if (pet == null) {
+            return;
+        }
+        if (visible) {
+            viewer.showEntity(plugin, pet);
+        } else {
+            viewer.hideEntity(plugin, pet);
         }
     }
 }

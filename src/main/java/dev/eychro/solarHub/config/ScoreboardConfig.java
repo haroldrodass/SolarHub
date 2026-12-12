@@ -14,6 +14,7 @@ public class ScoreboardConfig {
     private record Snapshot(
             FileConfiguration config,
             boolean scoreboardEnabled,
+            boolean scoreboardHideNumbers,
             List<String> scoreboardDisabledWorlds,
             long titleInterval,
             List<String> titleFrames,
@@ -49,6 +50,7 @@ public class ScoreboardConfig {
         this.snapshot = new Snapshot(
                 loaded,
                 loaded.getBoolean("scoreboard.enabled", true),
+                loaded.getBoolean("scoreboard.hide-numbers", true),
                 List.copyOf(loaded.getStringList("scoreboard.disabled-worlds")),
                 Math.max(1L, loaded.getLong("scoreboard.title.interval", 4L)),
                 titles.isEmpty() ? List.of(TextUtil.BRAND) : List.copyOf(titles),
@@ -71,6 +73,10 @@ public class ScoreboardConfig {
 
     public boolean isScoreboardEnabled() {
         return snapshot.scoreboardEnabled();
+    }
+
+    public boolean isScoreboardHideNumbers() {
+        return snapshot.scoreboardHideNumbers();
     }
 
     public List<String> getScoreboardDisabledWorlds() {

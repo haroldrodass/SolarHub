@@ -13,11 +13,13 @@ import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.meta.FireworkMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -35,9 +37,11 @@ import java.util.Locale;
 public class PlayerJoinQuitListener implements Listener {
 
     private final HubManager hubManager;
+    private final NamespacedKey joinFireworkKey;
 
     public PlayerJoinQuitListener(HubManager hubManager) {
         this.hubManager = hubManager;
+        this.joinFireworkKey = new NamespacedKey(hubManager.getPlugin(), "solarhub_firework");
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -109,6 +113,7 @@ public class PlayerJoinQuitListener implements Listener {
         }
 
         hubManager.getScoreboardManager().removeBoard(player);
+        hubManager.getTablistManager().removePlayer(player);
         hubManager.getCosmeticsManager().clearPlayer(player);
         hubManager.getParkourManager().reset(player);
         hubManager.getQueueManager().leaveAll(player);
@@ -225,6 +230,7 @@ public class PlayerJoinQuitListener implements Listener {
         }
         int power = Math.clamp(config.getConfig().getInt("join.firework.power", 1), 0, 3);
         player.getWorld().spawn(player.getLocation().add(0.0, 0.5, 0.0), Firework.class, fw -> {
+            fw.getPersistentDataContainer().set(joinFireworkKey, PersistentDataType.BYTE, (byte) 1);
             FireworkMeta meta = fw.getFireworkMeta();
             meta.setPower(power);
             meta.addEffect(FireworkEffect.builder()

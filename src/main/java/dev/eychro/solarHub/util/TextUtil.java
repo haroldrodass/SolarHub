@@ -25,6 +25,8 @@ public final class TextUtil {
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     private static final Pattern MINI_TAG_PATTERN = Pattern.compile("<[a-zA-Z/#][^>]*>");
     private static final Pattern HEX_PATTERN = Pattern.compile("&#([0-9a-fA-F]{6})");
+    private static final Pattern OBFUSCATED_CODE_PATTERN = Pattern.compile("(?i)[&\u00A7]k");
+    private static final Pattern SECTION_SIGN_PATTERN = Pattern.compile("\u00A7");
 
     private static volatile ConfigManager configManager;
     private static volatile ProxyService proxyService;
@@ -159,5 +161,48 @@ public final class TextUtil {
 
     public static Component format(Player player, String text) {
         return color(replacePlaceholders(player, text));
+    }
+
+    /**
+     * Formatea una plantilla sustituyendo un placeholder por texto literal del usuario,
+     * evitando inyección de etiquetas MiniMessage, códigos legacy y placeholders de PAPI.
+     */
+    public static Component formatWithLiteral(Player player, String template, String placeholder, String literalValue) {
+        String safeLiteral = literalValue == null ? "" : literalValue;
+        return formatWithComponent(player, template, placeholder, Component.text(safeLiteral));
+    }
+
+    /**
+     * Formatea una plantilla sustituyendo un placeholder por un Component ya construido de forma segura.
+     */
+    public static Component formatWithComponent(Player player, String template, String placeholder, Component replacement) {
+        Component base = format(player, template);
+        if (placeholder == null || placeholder.isEmpty()) {
+            return base;
+        }
+        Component safeReplacement = replacement == null ? Component.empty() : replacement;
+        return base.replaceText(builder -> builder.matchLiteral(placeholder).replacement(safeReplacement));
+    }
+
+    /**
+     * Colorea nombres definidos por el usuario (ej. mascotas) permitiendo solo códigos legacy (& y &#RRGGBB),
+     * bloqueando &k (ofuscado), etiquetas MiniMessage (<click>, <hover>, etc.) y placeholders PAPI.
+     */
+    public static Component colorUserText(String text) {
+        if (text == null || text.isEmpty()) {
+            return Component.empty();
+        }
+        String sanitized = sanitizeUserText(text);
+        return LEGACY_SERIALIZER.deserialize(sanitized);
+    }
+
+    public static String sanitizeUserText(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        String clean = text.replace('\n', ' ').replace('\r', ' ');
+        clean = SECTION_SIGN_PATTERN.matcher(clean).replaceAll("");
+        clean = OBFUSCATED_CODE_PATTERN.matcher(clean).replaceAll("");
+        return clean.trim();
     }
 }

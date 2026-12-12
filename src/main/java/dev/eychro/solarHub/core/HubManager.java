@@ -89,12 +89,13 @@ public class HubManager {
         this.spawnManager = new SpawnManager(configManager);
         this.scoreboardManager = new ScoreboardManager(plugin, configManager, scoreboardConfig);
         this.tablistManager = new TablistManager(plugin, configManager, scoreboardConfig);
-        this.hotbarManager = new HotbarManager(configManager, menusConfig, messagesManager, playerDataService);
+        this.hotbarManager = new HotbarManager(plugin, configManager, menusConfig, messagesManager, playerDataService);
         this.visibilityManager = new VisibilityManager(plugin, configManager, playerDataService);
         this.announcementManager = new AnnouncementManager(plugin, configManager, messagesManager);
         this.cosmeticsManager = new CosmeticsManager(plugin, configManager);
+        this.visibilityManager.setCosmeticsManager(cosmeticsManager);
         this.parkourManager = new ParkourManager(plugin, configManager, storageService);
-        this.queueManager = new QueueManager(plugin, configManager, messagesManager, proxyService);
+        this.queueManager = new QueueManager(plugin, configManager, menusConfig, messagesManager, proxyService);
         this.npcManager = new NpcManager(plugin, configManager, hookManager);
         this.hologramManager = new HologramManager(configManager, hookManager);
         this.moderationManager = new ModerationManager(configManager, messagesManager);

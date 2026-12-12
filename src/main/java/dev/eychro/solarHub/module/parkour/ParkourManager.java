@@ -15,11 +15,14 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
@@ -35,6 +38,8 @@ public class ParkourManager implements Module {
     private final Map<UUID, Long> startTimes = new ConcurrentHashMap<>();
     private final Map<UUID, Location> playerCheckpoints = new ConcurrentHashMap<>();
     private final Map<UUID, ParkourRecord> bestRecords = new ConcurrentHashMap<>();
+    private final Set<UUID> checkpointTeleports = ConcurrentHashMap.newKeySet();
+    private final Object fileWriteLock = new Object();
 
     private File dataFile;
     private FileConfiguration dataConfig;
@@ -115,6 +120,7 @@ public class ParkourManager implements Module {
         }
         startTimes.clear();
         playerCheckpoints.clear();
+        checkpointTeleports.clear();
         courseCheckpoints.clear();
         startLocation = null;
         endLocation = null;
@@ -129,8 +135,9 @@ public class ParkourManager implements Module {
             return;
         }
         Map<UUID, ParkourRecord> loaded = storageService.loadParkourRecords();
-        if (!loaded.isEmpty()) {
-            bestRecords.putAll(loaded);
+        for (Map.Entry<UUID, ParkourRecord> entry : loaded.entrySet()) {
+            bestRecords.merge(entry.getKey(), entry.getValue(),
+                    (existing, incoming) -> incoming.timeMs() <= existing.timeMs() ? incoming : existing);
         }
     }
 
@@ -210,12 +217,31 @@ public class ParkourManager implements Module {
     }
 
     public void reset(Player player) {
-        startTimes.remove(player.getUniqueId());
-        playerCheckpoints.remove(player.getUniqueId());
+        UUID uuid = player.getUniqueId();
+        startTimes.remove(uuid);
+        playerCheckpoints.remove(uuid);
+        checkpointTeleports.remove(uuid);
     }
 
     public boolean isInParkour(Player player) {
         return startTimes.containsKey(player.getUniqueId());
+    }
+
+    public boolean isCheckpointTeleporting(UUID uuid) {
+        return checkpointTeleports.contains(uuid);
+    }
+
+    public boolean teleportToCheckpoint(Player player) {
+        Location checkpoint = getCheckpoint(player);
+        if (checkpoint == null) {
+            return false;
+        }
+        UUID uuid = player.getUniqueId();
+        checkpointTeleports.add(uuid);
+        player.setFallDistance(0.0f);
+        player.teleportAsync(checkpoint.add(0.5, 0.2, 0.5))
+                .whenComplete((ok, err) -> checkpointTeleports.remove(uuid));
+        return true;
     }
 
     public Location getCheckpoint(Player player) {
@@ -284,13 +310,24 @@ public class ParkourManager implements Module {
         if (dataFile == null) {
             dataFile = new File(plugin.getDataFolder(), "data/parkour.yml");
         }
-        if (dataFile.getParentFile() != null && !dataFile.getParentFile().exists()) {
-            dataFile.getParentFile().mkdirs();
-        }
-        try {
-            dataConfig.save(dataFile);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "No se pudo guardar data/parkour.yml", e);
+        String serialized = dataConfig.saveToString();
+        File target = dataFile;
+        Runnable writeTask = () -> {
+            synchronized (fileWriteLock) {
+                try {
+                    if (target.getParentFile() != null && !target.getParentFile().exists()) {
+                        target.getParentFile().mkdirs();
+                    }
+                    Files.writeString(target.toPath(), serialized, StandardCharsets.UTF_8);
+                } catch (IOException e) {
+                    plugin.getLogger().log(Level.WARNING, "No se pudo guardar data/parkour.yml", e);
+                }
+            }
+        };
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, writeTask);
+        } else {
+            writeTask.run();
         }
     }
 }

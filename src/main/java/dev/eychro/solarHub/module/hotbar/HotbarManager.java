@@ -1,5 +1,6 @@
 package dev.eychro.solarHub.module.hotbar;
 
+import dev.eychro.solarHub.SolarHub;
 import dev.eychro.solarHub.config.ConfigManager;
 import dev.eychro.solarHub.config.MenusConfig;
 import dev.eychro.solarHub.config.MessagesManager;
@@ -9,10 +10,12 @@ import dev.eychro.solarHub.service.PlayerDataService;
 import dev.eychro.solarHub.util.ItemBuilder;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -26,13 +29,17 @@ public class HotbarManager implements Module {
     private final MenusConfig menusConfig;
     private final MessagesManager messagesManager;
     private final PlayerDataService playerDataService;
+    private final NamespacedKey hotbarItemKey;
     private final Map<Integer, HotbarItem> itemsBySlot = new LinkedHashMap<>();
+    private final Map<String, HotbarItem> itemsById = new LinkedHashMap<>();
 
-    public HotbarManager(ConfigManager configManager, MenusConfig menusConfig, MessagesManager messagesManager, PlayerDataService playerDataService) {
+    public HotbarManager(SolarHub plugin, ConfigManager configManager, MenusConfig menusConfig,
+                         MessagesManager messagesManager, PlayerDataService playerDataService) {
         this.configManager = configManager;
         this.menusConfig = menusConfig;
         this.messagesManager = messagesManager;
         this.playerDataService = playerDataService;
+        this.hotbarItemKey = new NamespacedKey(plugin, "hotbar_item");
     }
 
     @Override
@@ -43,6 +50,7 @@ public class HotbarManager implements Module {
     @Override
     public void enable() {
         itemsBySlot.clear();
+        itemsById.clear();
         if (!isEnabled()) {
             return;
         }
@@ -73,7 +81,9 @@ public class HotbarManager implements Module {
             List<String> lore = section.getStringList("lore");
             String action = section.getString("action", "");
 
-            itemsBySlot.put(slot, new HotbarItem(key, true, slot, material, name, lore, action));
+            HotbarItem hotbarItem = new HotbarItem(key, true, slot, material, name, lore, action);
+            itemsBySlot.put(slot, hotbarItem);
+            itemsById.put(key.toLowerCase(Locale.ROOT), hotbarItem);
         }
 
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -84,6 +94,7 @@ public class HotbarManager implements Module {
     @Override
     public void disable() {
         itemsBySlot.clear();
+        itemsById.clear();
     }
 
     public boolean isEnabled() {
@@ -109,7 +120,9 @@ public class HotbarManager implements Module {
             if (item.getMaterial() == Material.PLAYER_HEAD) {
                 builder.skullOwner(player);
             }
-            player.getInventory().setItem(item.getSlot(), builder.build());
+            ItemStack stack = builder.build();
+            tagHotbarItem(stack, item.getId());
+            player.getInventory().setItem(item.getSlot(), stack);
         }
     }
 
@@ -154,7 +167,28 @@ public class HotbarManager implements Module {
         if (material == Material.PLAYER_HEAD) {
             builder.skullOwner(player);
         }
-        return builder.build();
+        ItemStack stack = builder.build();
+        tagHotbarItem(stack, item.getId());
+        return stack;
+    }
+
+    private void tagHotbarItem(ItemStack stack, String id) {
+        if (stack == null || id == null || id.isEmpty()) {
+            return;
+        }
+        stack.editMeta(meta -> meta.getPersistentDataContainer()
+                .set(hotbarItemKey, PersistentDataType.STRING, id.toLowerCase(Locale.ROOT)));
+    }
+
+    public HotbarItem getItemFromStack(ItemStack stack) {
+        if (stack == null || stack.getType().isAir()) {
+            return null;
+        }
+        String id = stack.getPersistentDataContainer().get(hotbarItemKey, PersistentDataType.STRING);
+        if (id == null || id.isEmpty()) {
+            return null;
+        }
+        return itemsById.get(id);
     }
 
     public HotbarItem getItemAtSlot(int slot) {

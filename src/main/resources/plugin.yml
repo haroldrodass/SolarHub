@@ -5,6 +5,8 @@ main: dev.eychro.solarHub.SolarHub
 api-version: '26.4'
 load: POSTWORLD
 softdepend: [PlaceholderAPI, LuckPerms, DecentHolograms, FancyNpcs]
+libraries:
+  - com.mysql:mysql-connector-j:8.4.0
 
 commands:
   solarhub:

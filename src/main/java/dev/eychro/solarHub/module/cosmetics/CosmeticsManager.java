@@ -8,6 +8,7 @@ import dev.eychro.solarHub.model.HubPlayer;
 import dev.eychro.solarHub.util.ItemBuilder;
 import dev.eychro.solarHub.util.TaskUtil;
 import dev.eychro.solarHub.util.TextUtil;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Input;
@@ -138,10 +139,20 @@ public class CosmeticsManager implements Module {
                 }
                 Particle particle = entry.getValue();
                 Location loc = player.getLocation().add(0.0, 1.0, 0.0);
+                World world = player.getWorld();
+                List<Player> receivers = new java.util.ArrayList<>();
+                for (Player viewer : world.getPlayers()) {
+                    if (viewer.equals(player) || (viewer.canSee(player) && viewer.getLocation().distanceSquared(loc) <= 1024.0)) {
+                        receivers.add(viewer);
+                    }
+                }
+                if (receivers.isEmpty()) {
+                    continue;
+                }
                 if (particle.getDataType() == Void.class) {
-                    player.getWorld().spawnParticle(particle, loc, 4, 0.35, 0.4, 0.35, 0.01);
+                    world.spawnParticle(particle, receivers, player, loc.getX(), loc.getY(), loc.getZ(), 4, 0.35, 0.4, 0.35, 0.01, null);
                 } else if (particle.getDataType() == Particle.DustOptions.class) {
-                    player.getWorld().spawnParticle(particle, loc, 4, 0.35, 0.4, 0.35, 0.01,
+                    world.spawnParticle(particle, receivers, player, loc.getX(), loc.getY(), loc.getZ(), 4, 0.35, 0.4, 0.35, 0.01,
                             new Particle.DustOptions(Color.fromRGB(252, 183, 92), 1.0f));
                 }
             }
@@ -217,7 +228,23 @@ public class CosmeticsManager implements Module {
         return activeHats.get(player.getUniqueId());
     }
 
+    public void clearPet(Player player) {
+        if (player == null) {
+            return;
+        }
+        despawnPet(player.getUniqueId());
+        activePetIds.remove(player.getUniqueId());
+    }
+
     public void setPet(Player player, PetOption petOption, String displayName) {
+        if (petOption == null) {
+            clearPet(player);
+            return;
+        }
+        setPet(player, petOption, TextUtil.format(player, displayName));
+    }
+
+    public void setPet(Player player, PetOption petOption, Component displayName) {
         despawnPet(player.getUniqueId());
         if (petOption == null || !isEnabled()) {
             activePetIds.remove(player.getUniqueId());
@@ -232,7 +259,7 @@ public class CosmeticsManager implements Module {
             spawned.setPersistent(false);
             spawned.setInvulnerable(true);
             spawned.setSilent(true);
-            spawned.customName(TextUtil.format(player, displayName));
+            spawned.customName(displayName != null ? displayName : Component.empty());
             spawned.setCustomNameVisible(true);
             if (spawned instanceof Ageable ageable) {
                 ageable.setBaby();
@@ -247,6 +274,38 @@ public class CosmeticsManager implements Module {
         });
         activePetIds.put(player.getUniqueId(), petOption.id());
         activePetEntities.put(player.getUniqueId(), pet.getUniqueId());
+
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            if (!viewer.equals(player) && !viewer.canSee(player)) {
+                viewer.hideEntity(plugin, pet);
+            }
+        }
+    }
+
+    public Entity getPetEntity(UUID ownerId) {
+        if (ownerId == null) {
+            return null;
+        }
+        UUID entityId = activePetEntities.get(ownerId);
+        if (entityId == null) {
+            return null;
+        }
+        Entity pet = Bukkit.getEntity(entityId);
+        return (pet != null && pet.isValid()) ? pet : null;
+    }
+
+    public void dismountPet(Player player) {
+        if (player == null) {
+            return;
+        }
+        Entity pet = getPetEntity(player.getUniqueId());
+        if (pet != null && pet.getPassengers().contains(player)) {
+            pet.removePassenger(player);
+            if (pet instanceof LivingEntity living) {
+                living.setAI(false);
+                living.setVelocity(new Vector(0, 0, 0));
+            }
+        }
     }
 
     public String getPetId(Player player) {
@@ -266,7 +325,7 @@ public class CosmeticsManager implements Module {
         if (pet == null || !pet.isValid()) {
             return false;
         }
-        pet.customName(TextUtil.format(player, newName));
+        pet.customName(TextUtil.colorUserText(newName));
         pet.setCustomNameVisible(true);
         return true;
     }
@@ -320,6 +379,29 @@ public class CosmeticsManager implements Module {
         return activeSuits.get(player.getUniqueId());
     }
 
+    public boolean restoreSuitChestplate(Player player, HubPlayer hubPlayer, MessagesManager messages) {
+        if (player == null) {
+            return false;
+        }
+        String suitId = activeSuits.get(player.getUniqueId());
+        if (suitId == null && hubPlayer != null) {
+            suitId = hubPlayer.getActiveSuitId();
+        }
+        if (suitId == null || !hasSuitPermission(player, suitId)) {
+            return false;
+        }
+        SuitOption opt = findSuitById(suitId);
+        if (opt == null) {
+            return false;
+        }
+        String displayName = messages != null
+                ? messages.getRaw(player, "menus.suits.items." + opt.id(), opt.defaultName())
+                : opt.defaultName();
+        player.getInventory().setChestplate(new ItemBuilder(Material.LEATHER_CHESTPLATE)
+                .name(player, displayName).leatherColor(opt.color()).hideFlags().build());
+        return true;
+    }
+
     private void clearSuitArmor(Player player) {
         player.getInventory().setChestplate(null);
         player.getInventory().setLeggings(null);
@@ -353,10 +435,10 @@ public class CosmeticsManager implements Module {
             PetOption opt = findPetById(petId);
             if (opt != null) {
                 String customName = hubPlayer.getPetName(opt.id());
-                String displayName = customName != null
-                        ? customName
-                        : messages.getRaw(player, "menus.pets.items." + opt.id(), opt.defaultName());
-                setPet(player, opt, displayName);
+                Component displayComponent = (customName != null && !customName.isEmpty())
+                        ? TextUtil.colorUserText(customName)
+                        : TextUtil.format(player, messages.getRaw(player, "menus.pets.items." + opt.id(), opt.defaultName()));
+                setPet(player, opt, displayComponent);
             }
         }
 

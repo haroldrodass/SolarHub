@@ -1,5 +1,6 @@
 scoreboard:
   enabled: true
+  hide-numbers: true
   disabled-worlds: []
   title:
     interval: 4 # ticks (20 ticks = 1 segundo)
