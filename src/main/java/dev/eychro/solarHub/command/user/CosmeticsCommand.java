@@ -21,6 +21,10 @@ public class CosmeticsCommand implements CommandExecutor {
             sender.sendMessage(hubManager.getMessagesManager().get("player-only", "%prefix%&cEste comando solo puede ser usado por un jugador."));
             return true;
         }
+        if (!hubManager.getCosmeticsManager().isEnabled()) {
+            player.sendMessage(hubManager.getMessagesManager().get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+            return true;
+        }
         hubManager.getMenuManager().openCosmetics(player);
         return true;
     }

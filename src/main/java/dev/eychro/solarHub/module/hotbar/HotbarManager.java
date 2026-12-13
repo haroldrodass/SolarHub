@@ -87,7 +87,10 @@ public class HotbarManager implements Module {
         }
 
         for (Player player : Bukkit.getOnlinePlayers()) {
-            giveItems(player);
+            HubPlayer hubPlayer = playerDataService.get(player.getUniqueId());
+            if (hubPlayer == null || !hubPlayer.isBuildMode()) {
+                giveItems(player);
+            }
         }
     }
 

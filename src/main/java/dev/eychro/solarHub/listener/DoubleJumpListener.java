@@ -5,12 +5,14 @@ import dev.eychro.solarHub.core.HubManager;
 import dev.eychro.solarHub.model.HubPlayer;
 import dev.eychro.solarHub.util.Permissions;
 import dev.eychro.solarHub.util.SoundUtil;
+import dev.eychro.solarHub.util.TaskUtil;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -90,6 +92,25 @@ public class DoubleJumpListener implements Listener {
 
         String soundName = config.getConfig().getString("double-jump.sound", "ENTITY_BAT_TAKEOFF");
         SoundUtil.play(player, soundName, 0.8f, 1.2f);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGameModeChange(PlayerGameModeChangeEvent event) {
+        GameMode next = event.getNewGameMode();
+        if (next == GameMode.CREATIVE || next == GameMode.SPECTATOR) {
+            return;
+        }
+        Player player = event.getPlayer();
+        TaskUtil.runLater(hubManager.getPlugin(), () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            if (isFlyingMode(player) && hubManager.getConfigManager().hasPermission(player, "command-fly", Permissions.COMMAND_FLY)) {
+                player.setAllowFlight(true);
+            } else if (canDoubleJump(player)) {
+                player.setAllowFlight(true);
+            }
+        }, 1L);
     }
 
     @EventHandler

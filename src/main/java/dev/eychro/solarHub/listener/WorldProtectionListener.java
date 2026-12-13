@@ -10,8 +10,11 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockType;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -47,12 +50,14 @@ import org.bukkit.event.weather.ThunderChangeEvent;
 import org.bukkit.event.weather.WeatherChangeEvent;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.List;
+import java.util.Set;
 
 public class WorldProtectionListener implements Listener {
 
     private final HubManager hubManager;
     private final NamespacedKey joinFireworkKey;
+    private volatile FileConfiguration cachedConfigRef;
+    private volatile Set<String> cachedDisabledWorlds = Set.of();
 
     public WorldProtectionListener(HubManager hubManager) {
         this.hubManager = hubManager;
@@ -421,7 +426,7 @@ public class WorldProtectionListener implements Listener {
                 && isProtectionEnabled(config, "disable-interact")
                 && !canBuild(player, config)
                 && isProtectedInteractiveBlock(clicked.getType())) {
-            event.setCancelled(true);
+            event.setUseInteractedBlock(Event.Result.DENY);
         }
     }
 
@@ -447,8 +452,12 @@ public class WorldProtectionListener implements Listener {
     }
 
     private boolean isProtectedInteractiveBlock(Material type) {
+        BlockType blockType = type.asBlockType();
+        if (blockType == null || !blockType.isInteractable()) {
+            return false;
+        }
         String name = type.name();
-        return type.isInteractable() && !name.endsWith("_PRESSURE_PLATE") && !name.endsWith("_SIGN")
+        return !name.endsWith("_PRESSURE_PLATE") && !name.endsWith("_SIGN")
                 && !name.endsWith("_HANGING_SIGN");
     }
 
@@ -456,8 +465,12 @@ public class WorldProtectionListener implements Listener {
         if (world == null) {
             return false;
         }
-        List<String> disabled = config.getConfig().getStringList("world-protection.disabled-worlds");
-        return disabled.isEmpty() || !disabled.contains(world.getName());
+        FileConfiguration cfg = config.getConfig();
+        if (cfg != cachedConfigRef) {
+            cachedDisabledWorlds = Set.copyOf(cfg.getStringList("world-protection.disabled-worlds"));
+            cachedConfigRef = cfg;
+        }
+        return cachedDisabledWorlds.isEmpty() || !cachedDisabledWorlds.contains(world.getName());
     }
 
     private boolean isProtectionEnabled(ConfigManager config, String key) {

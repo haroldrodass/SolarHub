@@ -108,19 +108,21 @@ public class SettingsMenu extends Menu {
             refresh();
         });
 
-        // 3. Cosméticos (slot 13)
-        setItem(13, new ItemBuilder(Material.BLAZE_POWDER)
-                .name(player, messages.getRaw(player, "menus.settings.cosmetics.name", "&#FCB75C&lCosméticos"))
-                .lore(player, messages.getRawList(
-                        player,
-                        "menus.settings.cosmetics.lore",
-                        List.of("&7Gestiona tus partículas,", "&7mascotas y sombreros en el Hub.", "", "&#FCB75C▶ Clic para abrir")
-                ))
-                .hideFlags()
-                .build(), event -> {
-            SoundUtil.play(player, Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
-            hubManager.getMenuManager().openCosmetics(player);
-        });
+        // 3. Cosméticos (slot 13, solo si el módulo está activo)
+        if (hubManager.getCosmeticsManager().isEnabled()) {
+            setItem(13, new ItemBuilder(Material.BLAZE_POWDER)
+                    .name(player, messages.getRaw(player, "menus.settings.cosmetics.name", "&#FCB75C&lCosméticos"))
+                    .lore(player, messages.getRawList(
+                            player,
+                            "menus.settings.cosmetics.lore",
+                            List.of("&7Gestiona tus partículas,", "&7mascotas y sombreros en el Hub.", "", "&#FCB75C▶ Clic para abrir")
+                    ))
+                    .hideFlags()
+                    .build(), event -> {
+                SoundUtil.play(player, Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
+                hubManager.getMenuManager().openCosmetics(player);
+            });
+        }
 
         // 4. Idioma por usuario (slot 14)
         List<String> langLore = messages.getRawList(

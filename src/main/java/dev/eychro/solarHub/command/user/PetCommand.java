@@ -34,6 +34,10 @@ public class PetCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(messages.get("player-only", "%prefix%&cEste comando solo puede ser usado por un jugador."));
             return true;
         }
+        if (!hubManager.getCosmeticsManager().isEnabled()) {
+            player.sendMessage(messages.get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+            return true;
+        }
         if (args.length == 0) {
             hubManager.getMenuManager().openPets(player);
             return true;

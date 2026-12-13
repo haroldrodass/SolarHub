@@ -103,18 +103,28 @@ public class ModerationManager implements Module {
     }
 
     public boolean isCommandBlocked(String rawLabel) {
-        if (!commandBlockerEnabled || rawLabel == null || rawLabel.isEmpty()) {
+        return commandBlockerEnabled && isBlockedLabel(rawLabel, blockedCommands);
+    }
+
+    public static boolean isBlockedLabel(String rawLabel, Set<String> blocked) {
+        if (rawLabel == null || rawLabel.isBlank() || blocked == null || blocked.isEmpty()) {
             return false;
         }
-        String clean = rawLabel.startsWith("/") ? rawLabel.substring(1) : rawLabel;
+        String clean = rawLabel.trim();
+        while (clean.startsWith("/")) {
+            clean = clean.substring(1).trim();
+        }
+        if (clean.isEmpty()) {
+            return false;
+        }
         String lower = clean.toLowerCase(Locale.ROOT);
-        if (blockedCommands.contains(lower)) {
+        if (blocked.contains(lower)) {
             return true;
         }
-        int colon = lower.indexOf(':');
-        if (colon >= 0) {
+        int colon = lower.lastIndexOf(':');
+        if (colon >= 0 && colon + 1 < lower.length()) {
             String base = lower.substring(colon + 1);
-            return blockedCommands.contains(base);
+            return blocked.contains(base);
         }
         return false;
     }

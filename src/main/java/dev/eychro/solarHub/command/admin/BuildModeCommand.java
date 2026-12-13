@@ -68,6 +68,9 @@ public class BuildModeCommand implements CommandExecutor, TabCompleter {
         HubPlayer hubPlayer = hubManager.getPlayerDataService().getOrCreate(target);
         boolean nextState = !hubPlayer.isBuildMode();
         hubPlayer.setBuildMode(nextState);
+        if (nextState && hubManager.getParkourManager().isInParkour(target)) {
+            hubManager.getParkourManager().reset(target);
+        }
 
         if (nextState) {
             target.sendMessage(messages.get(target, "build-enabled", "%prefix%&aModo construcción activado."));

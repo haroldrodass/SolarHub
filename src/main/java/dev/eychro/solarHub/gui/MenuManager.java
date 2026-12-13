@@ -44,22 +44,42 @@ public class MenuManager {
     }
 
     public void openCosmetics(Player player) {
+        if (!hubManager.getCosmeticsManager().isEnabled()) {
+            player.sendMessage(hubManager.getMessagesManager().get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+            return;
+        }
         new CosmeticsMenu(player, hubManager).open();
     }
 
     public void openParticles(Player player) {
+        if (!hubManager.getCosmeticsManager().isEnabled()) {
+            player.sendMessage(hubManager.getMessagesManager().get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+            return;
+        }
         new ParticlesMenu(player, hubManager).open();
     }
 
     public void openHats(Player player) {
+        if (!hubManager.getCosmeticsManager().isEnabled()) {
+            player.sendMessage(hubManager.getMessagesManager().get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+            return;
+        }
         new HatsMenu(player, hubManager).open();
     }
 
     public void openPets(Player player) {
+        if (!hubManager.getCosmeticsManager().isEnabled()) {
+            player.sendMessage(hubManager.getMessagesManager().get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+            return;
+        }
         new PetsMenu(player, hubManager).open();
     }
 
     public void openSuits(Player player) {
+        if (!hubManager.getCosmeticsManager().isEnabled()) {
+            player.sendMessage(hubManager.getMessagesManager().get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+            return;
+        }
         new SuitsMenu(player, hubManager).open();
     }
 

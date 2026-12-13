@@ -49,6 +49,7 @@ class ResourcesIntegrityTest {
         );
         List<String> requiredKeys = List.of(
                 "prefix",
+                "module-disabled",
                 "queue-invalid-server",
                 "parkour-action-blocked",
                 "parkour-cancelled-teleport",

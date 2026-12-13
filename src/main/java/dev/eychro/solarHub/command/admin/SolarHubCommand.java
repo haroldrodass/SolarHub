@@ -146,11 +146,14 @@ public class SolarHubCommand implements CommandExecutor, TabCompleter {
             String id = args[2];
             String action = args[3];
             String name = args.length > 4 ? String.join(" ", Arrays.copyOfRange(args, 4, args.length)) : id;
-            hubManager.getNpcManager().spawnNpc(id, player.getUniqueId(), EntityType.PLAYER, player.getLocation(), name, action);
+            boolean created = hubManager.getNpcManager().spawnNpc(id, player.getUniqueId(), EntityType.PLAYER, player.getLocation(), name, action);
+            if (!created) {
+                player.sendMessage(messages.get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+                return;
+            }
             String raw = messages.getRaw(player, "npc-spawned", "%prefix%&aNPC &#FCB75C%id% &acreado correctamente.")
-                    .replace("%prefix%", messages.getPrefix(player))
-                    .replace("%id%", id);
-            player.sendMessage(TextUtil.format(player, raw));
+                    .replace("%prefix%", messages.getPrefix(player));
+            player.sendMessage(TextUtil.formatWithLiteral(player, raw, "%id%", id));
             return;
         }
 
@@ -183,11 +186,14 @@ public class SolarHubCommand implements CommandExecutor, TabCompleter {
             String id = args[2];
             String text = String.join(" ", Arrays.copyOfRange(args, 3, args.length));
             List<String> lines = Arrays.asList(text.split("\\|"));
-            hubManager.getHologramManager().createHologram(id, player.getLocation(), lines);
+            boolean created = hubManager.getHologramManager().createHologram(id, player.getLocation(), lines);
+            if (!created) {
+                player.sendMessage(messages.get(player, "module-disabled", "%prefix%&cEste módulo está desactivado actualmente."));
+                return;
+            }
             String raw = messages.getRaw(player, "hologram-created", "%prefix%&aHolograma &#FCB75C%id% &acreado correctamente.")
-                    .replace("%prefix%", messages.getPrefix(player))
-                    .replace("%id%", id);
-            player.sendMessage(TextUtil.format(player, raw));
+                    .replace("%prefix%", messages.getPrefix(player));
+            player.sendMessage(TextUtil.formatWithLiteral(player, raw, "%id%", id));
             return;
         }
 
@@ -230,6 +236,15 @@ public class SolarHubCommand implements CommandExecutor, TabCompleter {
                 }
                 case "reset" -> {
                     hubManager.getParkourManager().reset(player);
+                    dev.eychro.solarHub.model.HubPlayer hubPlayer = hubManager.getPlayerDataService().get(player.getUniqueId());
+                    if (player.getGameMode() != org.bukkit.GameMode.CREATIVE && player.getGameMode() != org.bukkit.GameMode.SPECTATOR) {
+                        boolean allowFlight = (hubPlayer != null && hubPlayer.isFlying()
+                                && hubManager.getConfigManager().hasPermission(player, "command-fly", Permissions.COMMAND_FLY))
+                                || ((hubPlayer == null || hubPlayer.isDoubleJumpEnabled())
+                                && hubManager.getConfigManager().isModuleEnabled("double-jump")
+                                && hubManager.getConfigManager().hasPermission(player, "doublejump-use", Permissions.DOUBLE_JUMP_USE));
+                        player.setAllowFlight(allowFlight);
+                    }
                     player.sendMessage(messages.get(player, "parkour-reset", "%prefix%&cParkour reiniciado."));
                     return;
                 }
@@ -278,7 +293,9 @@ public class SolarHubCommand implements CommandExecutor, TabCompleter {
             List<String> options = switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "npc" -> config.hasPermission(sender, "command-use", Permissions.COMMAND_USE) ? List.of("spawn", "remove") : Collections.emptyList();
                 case "hologram" -> config.hasPermission(sender, "command-use", Permissions.COMMAND_USE) ? List.of("create", "remove") : Collections.emptyList();
-                case "parkour" -> List.of("setstart", "setcheckpoint", "setend", "reset", "top");
+                case "parkour" -> config.hasPermission(sender, "command-use", Permissions.COMMAND_USE)
+                        ? List.of("setstart", "setcheckpoint", "setend", "reset", "top")
+                        : List.of("top");
                 case "maintenance" -> config.hasPermission(sender, "command-moderation", Permissions.COMMAND_MODERATION) ? List.of("on", "off") : Collections.emptyList();
                 default -> Collections.emptyList();
             };

@@ -30,6 +30,7 @@ public class ScoreboardManager implements Module {
     private final ConfigManager configManager;
     private final ScoreboardConfig config;
     private final Map<UUID, Scoreboard> playerBoards = new ConcurrentHashMap<>();
+    private final Map<UUID, String> lastRenderedTitles = new ConcurrentHashMap<>();
     private final Map<UUID, String[]> lastRenderedLines = new ConcurrentHashMap<>();
 
     private BukkitTask titleTask;
@@ -79,7 +80,10 @@ public class ScoreboardManager implements Module {
                     }
                     Objective objective = board.getObjective("solarhub");
                     if (objective != null) {
-                        objective.displayName(TextUtil.format(player, rawTitle));
+                        String resolvedTitle = TextUtil.replacePlaceholders(player, rawTitle);
+                        if (!resolvedTitle.equals(lastRenderedTitles.put(player.getUniqueId(), resolvedTitle))) {
+                            objective.displayName(TextUtil.color(resolvedTitle));
+                        }
                     }
                 }
             }, config.getTitleInterval(), config.getTitleInterval());
@@ -111,6 +115,7 @@ public class ScoreboardManager implements Module {
             }
         }
         playerBoards.clear();
+        lastRenderedTitles.clear();
         lastRenderedLines.clear();
     }
 
@@ -128,11 +133,12 @@ public class ScoreboardManager implements Module {
         String initialTitle = titleFrames.isEmpty()
                 ? TextUtil.BRAND
                 : titleFrames.get(titleIndex % titleFrames.size());
+        String resolvedInitialTitle = TextUtil.replacePlaceholders(player, initialTitle);
 
         Objective objective = board.registerNewObjective(
                 "solarhub",
                 Criteria.DUMMY,
-                TextUtil.format(player, initialTitle)
+                TextUtil.color(resolvedInitialTitle)
         );
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
         if (config.isScoreboardHideNumbers()) {
@@ -150,12 +156,14 @@ public class ScoreboardManager implements Module {
         }
 
         playerBoards.put(player.getUniqueId(), board);
+        lastRenderedTitles.put(player.getUniqueId(), resolvedInitialTitle);
         lastRenderedLines.put(player.getUniqueId(), new String[lineCount]);
         player.setScoreboard(board);
         updateLines(player);
     }
 
     public void removeBoard(Player player) {
+        lastRenderedTitles.remove(player.getUniqueId());
         lastRenderedLines.remove(player.getUniqueId());
         if (playerBoards.remove(player.getUniqueId()) != null && player.isOnline()) {
             player.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());

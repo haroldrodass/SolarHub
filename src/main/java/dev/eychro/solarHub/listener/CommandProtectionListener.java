@@ -50,6 +50,12 @@ public class CommandProtectionListener implements Listener {
             return;
         }
         String message = event.getMessage().trim();
+        while (message.startsWith("/")) {
+            message = message.substring(1).trim();
+        }
+        if (message.isEmpty()) {
+            return;
+        }
         String label = message.split("\\s+")[0];
         if (moderation.isCommandBlocked(label)) {
             event.setCancelled(true);

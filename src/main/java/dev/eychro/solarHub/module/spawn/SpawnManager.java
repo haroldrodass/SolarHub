@@ -77,6 +77,15 @@ public class SpawnManager implements Module {
         return true;
     }
 
+    public java.util.concurrent.CompletableFuture<Boolean> teleportToSpawnAsync(Player player) {
+        Location target = getSpawnLocation();
+        if (target == null) {
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+        player.setFallDistance(0.0f);
+        return player.teleportAsync(target);
+    }
+
     public boolean isTeleportOnVoidEnabled() {
         return isEnabled() && teleportOnVoid;
     }

@@ -99,6 +99,7 @@ public class CosmeticsManager implements Module {
     private final Map<UUID, Particle> activeParticles = new ConcurrentHashMap<>();
     private final Map<UUID, Material> activeHats = new ConcurrentHashMap<>();
     private final Map<UUID, String> activePetIds = new ConcurrentHashMap<>();
+    private final Map<UUID, Component> activePetDisplayNames = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> activePetEntities = new ConcurrentHashMap<>();
     private final Map<UUID, String> activeSuits = new ConcurrentHashMap<>();
 
@@ -194,6 +195,7 @@ public class CosmeticsManager implements Module {
         activeParticles.clear();
         activeHats.clear();
         activePetIds.clear();
+        activePetDisplayNames.clear();
         activePetEntities.clear();
         activeSuits.clear();
     }
@@ -205,7 +207,7 @@ public class CosmeticsManager implements Module {
     public void setParticle(Player player, Particle particle) {
         if (particle == null) {
             activeParticles.remove(player.getUniqueId());
-        } else {
+        } else if (isEnabled()) {
             activeParticles.put(player.getUniqueId(), particle);
         }
     }
@@ -218,6 +220,9 @@ public class CosmeticsManager implements Module {
         if (hatMaterial == null) {
             activeHats.remove(player.getUniqueId());
             player.getInventory().setHelmet(null);
+            return;
+        }
+        if (!isEnabled()) {
             return;
         }
         activeHats.put(player.getUniqueId(), hatMaterial);
@@ -234,6 +239,7 @@ public class CosmeticsManager implements Module {
         }
         despawnPet(player.getUniqueId());
         activePetIds.remove(player.getUniqueId());
+        activePetDisplayNames.remove(player.getUniqueId());
     }
 
     public void setPet(Player player, PetOption petOption, String displayName) {
@@ -273,6 +279,7 @@ public class CosmeticsManager implements Module {
             spawned.getPersistentDataContainer().set(petKey, PersistentDataType.STRING, player.getUniqueId().toString());
         });
         activePetIds.put(player.getUniqueId(), petOption.id());
+        activePetDisplayNames.put(player.getUniqueId(), displayName != null ? displayName : Component.empty());
         activePetEntities.put(player.getUniqueId(), pet.getUniqueId());
 
         for (Player viewer : Bukkit.getOnlinePlayers()) {
@@ -325,8 +332,10 @@ public class CosmeticsManager implements Module {
         if (pet == null || !pet.isValid()) {
             return false;
         }
-        pet.customName(TextUtil.colorUserText(newName));
+        Component formatted = TextUtil.colorUserText(newName);
+        pet.customName(formatted);
         pet.setCustomNameVisible(true);
+        activePetDisplayNames.put(player.getUniqueId(), formatted);
         return true;
     }
 
@@ -366,6 +375,9 @@ public class CosmeticsManager implements Module {
             clearSuitArmor(player);
             return;
         }
+        if (!isEnabled()) {
+            return;
+        }
         activeSuits.put(player.getUniqueId(), suit.id());
         player.getInventory().setChestplate(new ItemBuilder(Material.LEATHER_CHESTPLATE)
                 .name(player, displayName).leatherColor(suit.color()).hideFlags().build());
@@ -403,9 +415,18 @@ public class CosmeticsManager implements Module {
     }
 
     private void clearSuitArmor(Player player) {
-        player.getInventory().setChestplate(null);
-        player.getInventory().setLeggings(null);
-        player.getInventory().setBoots(null);
+        org.bukkit.inventory.ItemStack chest = player.getInventory().getChestplate();
+        if (chest != null && chest.getType() == Material.LEATHER_CHESTPLATE) {
+            player.getInventory().setChestplate(null);
+        }
+        org.bukkit.inventory.ItemStack legs = player.getInventory().getLeggings();
+        if (legs != null && legs.getType() == Material.LEATHER_LEGGINGS) {
+            player.getInventory().setLeggings(null);
+        }
+        org.bukkit.inventory.ItemStack boots = player.getInventory().getBoots();
+        if (boots != null && boots.getType() == Material.LEATHER_BOOTS) {
+            player.getInventory().setBoots(null);
+        }
     }
 
     public void restorePlayer(Player player, HubPlayer hubPlayer, MessagesManager messages) {
@@ -462,7 +483,29 @@ public class CosmeticsManager implements Module {
             clearSuitArmor(player);
         }
         activePetIds.remove(uuid);
+        activePetDisplayNames.remove(uuid);
         despawnPet(uuid);
+    }
+
+    public void handleWorldChange(Player player) {
+        if (!isEnabled() || player == null || !player.isOnline()) {
+            return;
+        }
+        dismountPet(player);
+        String petId = activePetIds.get(player.getUniqueId());
+        if (petId == null) {
+            return;
+        }
+        Entity pet = getPetEntity(player.getUniqueId());
+        if (pet != null && pet.isValid()) {
+            pet.teleportAsync(getPetTargetLocation(player));
+        } else {
+            PetOption opt = findPetById(petId);
+            if (opt != null) {
+                Component name = activePetDisplayNames.getOrDefault(player.getUniqueId(), TextUtil.format(player, opt.defaultName()));
+                setPet(player, opt, name);
+            }
+        }
     }
 
     public static boolean hasSuitPermission(Player player, String id) {
@@ -551,10 +594,17 @@ public class CosmeticsManager implements Module {
                 }
                 activePetEntities.remove(ownerId);
                 activePetIds.remove(ownerId);
+                activePetDisplayNames.remove(ownerId);
                 continue;
             }
             if (pet == null || !pet.isValid()) {
                 activePetEntities.remove(ownerId);
+                String petId = activePetIds.get(ownerId);
+                PetOption opt = findPetById(petId);
+                if (opt != null) {
+                    Component display = activePetDisplayNames.getOrDefault(ownerId, TextUtil.format(owner, opt.defaultName()));
+                    setPet(owner, opt, display);
+                }
                 continue;
             }
 

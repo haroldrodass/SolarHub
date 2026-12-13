@@ -1,5 +1,6 @@
 package dev.eychro.solarHub.listener;
 
+import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent;
 import dev.eychro.solarHub.config.ConfigManager;
 import dev.eychro.solarHub.config.MessagesManager;
 import dev.eychro.solarHub.core.HubManager;
@@ -9,6 +10,7 @@ import dev.eychro.solarHub.util.SoundUtil;
 import dev.eychro.solarHub.util.TaskUtil;
 import dev.eychro.solarHub.util.TextUtil;
 import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.GameMode;
@@ -27,7 +29,6 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerLoginEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
@@ -54,9 +55,9 @@ public class PlayerJoinQuitListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onLoginMonitor(PlayerLoginEvent event) {
-        if (event.getResult() != PlayerLoginEvent.Result.ALLOWED) {
-            hubManager.getPlayerDataService().remove(event.getPlayer().getUniqueId());
+    public void onConnectionClose(PlayerConnectionCloseEvent event) {
+        if (Bukkit.getPlayer(event.getPlayerUniqueId()) == null) {
+            hubManager.getPlayerDataService().remove(event.getPlayerUniqueId());
         }
     }
 
@@ -75,12 +76,7 @@ public class PlayerJoinQuitListener implements Listener {
             event.joinMessage(messages.get(player, "join-message", ""));
         }
 
-        if (hubManager.getSpawnManager().isEnabled()
-                && config.getConfig().getBoolean("join.teleport-to-spawn", true)) {
-            hubManager.getSpawnManager().teleportToSpawn(player);
-        }
-
-        applyJoinSettings(player, config);
+        applyJoinSettings(player, config, false);
 
         if (hubPlayer.isFlying() && config.hasPermission(player, "command-fly", Permissions.COMMAND_FLY)) {
             player.setAllowFlight(true);
@@ -88,15 +84,33 @@ public class PlayerJoinQuitListener implements Listener {
         }
 
         hubManager.getHotbarManager().giveItems(player);
-        hubManager.getCosmeticsManager().restorePlayer(player, hubPlayer, messages);
         hubManager.getVisibilityManager().applyVisibility(player);
         hubManager.getVisibilityManager().applyToAll(player);
 
-        if (config.hasPermission(player, "scoreboard-view", Permissions.SCOREBOARD_VIEW)) {
-            hubManager.getScoreboardManager().createBoard(player);
-        }
-        if (config.hasPermission(player, "tablist-view", Permissions.TABLIST_VIEW)) {
-            hubManager.getTablistManager().applyPlayer(player);
+        Runnable finalizeAtLocation = () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            if (config.getConfig().getBoolean("join.firework.enabled", true)
+                    && config.hasPermission(player, "join-firework", Permissions.JOIN_FIREWORK)) {
+                spawnJoinFirework(player, config);
+            }
+            hubManager.getCosmeticsManager().restorePlayer(player, hubPlayer, messages);
+            if (config.hasPermission(player, "scoreboard-view", Permissions.SCOREBOARD_VIEW)) {
+                hubManager.getScoreboardManager().createBoard(player);
+            }
+            if (config.hasPermission(player, "tablist-view", Permissions.TABLIST_VIEW)) {
+                hubManager.getTablistManager().applyPlayer(player);
+            }
+        };
+
+        if (hubManager.getSpawnManager().isEnabled()
+                && config.getConfig().getBoolean("join.teleport-to-spawn", true)
+                && hubManager.getSpawnManager().getSpawnLocation() != null) {
+            hubManager.getSpawnManager().teleportToSpawnAsync(player).thenAccept(ok ->
+                    TaskUtil.runSync(hubManager.getPlugin(), finalizeAtLocation));
+        } else {
+            finalizeAtLocation.run();
         }
     }
 
@@ -125,6 +139,7 @@ public class PlayerJoinQuitListener implements Listener {
         Player player = event.getPlayer();
         hubManager.getScoreboardManager().handleWorldChange(player);
         hubManager.getTablistManager().handleWorldChange(player);
+        hubManager.getCosmeticsManager().handleWorldChange(player);
     }
 
     @EventHandler
@@ -150,10 +165,22 @@ public class PlayerJoinQuitListener implements Listener {
         }
         TaskUtil.runLater(hubManager.getPlugin(), () -> {
             if (player.isOnline()) {
-                hubManager.getHotbarManager().giveItems(player);
                 HubPlayer hubPlayer = hubManager.getPlayerDataService().get(player.getUniqueId());
+                if (hubPlayer == null || !hubPlayer.isBuildMode()) {
+                    hubManager.getHotbarManager().giveItems(player);
+                }
                 if (hubPlayer != null) {
                     hubManager.getCosmeticsManager().restorePlayer(player, hubPlayer, hubManager.getMessagesManager());
+                    ConfigManager config = hubManager.getConfigManager();
+                    if (hubPlayer.isFlying() && config.hasPermission(player, "command-fly", Permissions.COMMAND_FLY)) {
+                        player.setAllowFlight(true);
+                        player.setFlying(true);
+                    } else if (hubPlayer.isDoubleJumpEnabled()
+                            && config.isModuleEnabled("double-jump")
+                            && !hubManager.getParkourManager().isInParkour(player)
+                            && config.hasPermission(player, "doublejump-use", Permissions.DOUBLE_JUMP_USE)) {
+                        player.setAllowFlight(true);
+                    }
                 }
                 hubManager.getScoreboardManager().handleWorldChange(player);
                 hubManager.getTablistManager().handleWorldChange(player);
@@ -161,7 +188,7 @@ public class PlayerJoinQuitListener implements Listener {
         }, 1L);
     }
 
-    private void applyJoinSettings(Player player, ConfigManager config) {
+    private void applyJoinSettings(Player player, ConfigManager config, boolean includeFirework) {
         String gamemodeName = config.getJoinGamemode();
         if (gamemodeName != null && !gamemodeName.isEmpty()) {
             try {
@@ -218,7 +245,7 @@ public class PlayerJoinQuitListener implements Listener {
             }
         }
 
-        if (config.getConfig().getBoolean("join.firework.enabled", true)
+        if (includeFirework && config.getConfig().getBoolean("join.firework.enabled", true)
                 && config.hasPermission(player, "join-firework", Permissions.JOIN_FIREWORK)) {
             spawnJoinFirework(player, config);
         }

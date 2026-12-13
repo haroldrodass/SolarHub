@@ -47,6 +47,7 @@ public class HotbarListener implements Listener {
     private final Map<UUID, Long> pearlCooldowns = new ConcurrentHashMap<>();
     private final Map<UUID, Long> grappleCooldowns = new ConcurrentHashMap<>();
     private final Set<UUID> activePearlRiders = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> activeSpeedGadgets = ConcurrentHashMap.newKeySet();
 
     public HotbarListener(HubManager hubManager) {
         this.hubManager = hubManager;
@@ -170,6 +171,7 @@ public class HotbarListener implements Listener {
         if (!pearl.getPersistentDataContainer().has(pearlKey, PersistentDataType.BYTE)) {
             return;
         }
+        event.setCancelled(true);
         for (Entity passenger : pearl.getPassengers()) {
             pearl.removePassenger(passenger);
             if (passenger instanceof Player player) {
@@ -211,6 +213,10 @@ public class HotbarListener implements Listener {
         pearlCooldowns.remove(player.getUniqueId());
         grappleCooldowns.remove(player.getUniqueId());
         activePearlRiders.remove(player.getUniqueId());
+        if (activeSpeedGadgets.remove(player.getUniqueId())) {
+            player.removePotionEffect(PotionEffectType.SPEED);
+            player.removePotionEffect(PotionEffectType.JUMP_BOOST);
+        }
         if (player.getVehicle() instanceof EnderPearl pearl
                 && pearl.getPersistentDataContainer().has(pearlKey, PersistentDataType.BYTE)) {
             pearl.removePassenger(player);
@@ -239,12 +245,14 @@ public class HotbarListener implements Listener {
                 return;
             }
             if (player.hasPotionEffect(PotionEffectType.SPEED)) {
+                activeSpeedGadgets.remove(player.getUniqueId());
                 player.removePotionEffect(PotionEffectType.SPEED);
                 player.removePotionEffect(PotionEffectType.JUMP_BOOST);
                 player.sendMessage(messages.get(player, "gadget-speed-off", "%prefix%&cVelocidad desactivada."));
             } else {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, Integer.MAX_VALUE, 1, false, false, false));
-                player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, Integer.MAX_VALUE, 0, false, false, false));
+                activeSpeedGadgets.add(player.getUniqueId());
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 1, false, false, false));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, PotionEffect.INFINITE_DURATION, 0, false, false, false));
                 player.sendMessage(messages.get(player, "gadget-speed-on", "%prefix%&aVelocidad activada."));
             }
             SoundUtil.play(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.3f);
